@@ -554,6 +554,7 @@ def compare_all(
     include_rel_model: bool = False,
 ) -> Dict[str, object]:
     extra = ["w_freq"] if use_freq else []
+    cases = merge_cross_suffix_families(cases)
     model_map = ALL_MODELS if include_rel_model else MODELS
     multi_affix = len({c.affix for c in cases if c.affix}) > 1
     rows, per_case = [], {}

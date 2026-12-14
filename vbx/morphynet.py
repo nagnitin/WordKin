@@ -13,19 +13,33 @@ class MorphyNet:
         self.path = Path(path)
         self.parents: Dict[str, List[Tuple[str, str, str]]] = defaultdict(list)
         self.children: Dict[str, List[Tuple[str, str, str]]] = defaultdict(list)
+        self.pos_tags: Dict[str, set] = defaultdict(set)
+        _POS_MAP = {"n": "noun", "v": "verb", "j": "adj", "a": "adj", "r": "adv"}
         with open(self.path, encoding="utf-8", errors="replace") as f:
             for line in f:
                 parts = line.rstrip("\r\n").split("\t")
                 if len(parts) < 6:
                     continue
-                base, deriv, _bp, _dp, affix, kind = (
+                base, deriv, bp, dp, affix, kind = (
                     parts[0].strip().lower(), parts[1].strip().lower(),
-                    parts[2], parts[3], parts[4].strip().lower(), parts[5].strip().lower()
+                    parts[2].strip().lower(), parts[3].strip().lower(),
+                    parts[4].strip().lower(), parts[5].strip().lower()
                 )
                 if not base or not deriv or base == deriv:
                     continue
                 self.parents[deriv].append((base, affix, kind))
                 self.children[base].append((deriv, affix, kind))
+                if bp in _POS_MAP:
+                    self.pos_tags[base].add(_POS_MAP[bp])
+                elif bp:
+                    self.pos_tags[base].add(bp)
+                if dp in _POS_MAP:
+                    self.pos_tags[deriv].add(_POS_MAP[dp])
+                elif dp:
+                    self.pos_tags[deriv].add(dp)
+
+    def pos_of(self, word: str) -> set:
+        return set(self.pos_tags.get(word.strip().lower(), set()))
 
     @classmethod
     def open_if_exists(cls, path: Path) -> Optional["MorphyNet"]:

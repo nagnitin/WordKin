@@ -1,20 +1,100 @@
-"""Researcher review of word relationships, kept in a plain CSV you can open in Excel.
+"""Researcher and linguist verification workflow for WordKin.
 
-data/verified_relations.csv columns: base, relative, ending, status, note, reviewer
-status: accepted | rejected | (absent = unreviewed). Rejected relatives are removed from
-families; accepted ones are marked as verified.
+Supports three plain-CSV workflows (UTF-8, Excel/spreadsheet friendly):
+
+1. Legacy relation-level store (`data/verified_relations.csv`):
+   columns: base, relative, ending, status, note, reviewer
+   status: accepted | rejected | uncertain | needs_investigation | needs_review | (absent = unreviewed).
+
+2. Case-level Lexical Conservatism verification store (`data/case_verification.csv`):
+   Verifies every competing-explanation case across six checks plus status & notes.
+
+3. Structured Candidate-Relationship Verification workflow (`data/relationship_verification.csv`):
+   Exact 10-field linguistic audit table with CSV import and export:
+   - derived_word, immediate_base, remote_relative, relationship_type,
+     morphological_justification, pronunciation_evidence, stress_position,
+     source, reviewer_decision, reviewer_notes
+   Decisions: Unreviewed | Accepted | Rejected | Uncertain | Needs further investigation.
 """
 from __future__ import annotations
 
 import csv
+import datetime as _dt
+import io
 from pathlib import Path
-from typing import Dict, Iterable, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 from . import config
 
 PATH = config.DATA_DIR / "verified_relations.csv"
 FIELDS = ["base", "relative", "ending", "status", "note", "reviewer"]
-STATUSES = ("unreviewed", "accepted", "rejected")
+STATUSES = ("unreviewed", "accepted", "rejected", "uncertain", "needs_investigation", "needs_review")
+
+STATUS_LABELS: Dict[str, str] = {
+    "unreviewed": "Unreviewed",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "uncertain": "Uncertain",
+    "needs_investigation": "Needs further investigation",
+    "needs_review": "Needs further review",
+}
+_LABEL_TO_STATUS: Dict[str, str] = {
+    "unreviewed": "unreviewed",
+    "accepted": "accepted",
+    "rejected": "rejected",
+    "uncertain": "uncertain",
+    "needs_investigation": "needs_investigation",
+    "needs further investigation": "needs_investigation",
+    "needs investigation": "needs_investigation",
+    "needs_review": "needs_review",
+    "needs further review": "needs_review",
+    "needs review": "needs_review",
+}
+
+CASE_PATH = config.DATA_DIR / "case_verification.csv"
+CASE_CHECK_FIELDS = [
+    "base_correct",
+    "remote_relatives_relevant",
+    "synchronically_valid",
+    "property_extracted_ok",
+    "observed_pron_reliable",
+    "genuine_competing_case",
+]
+CASE_FIELDS = [
+    "target_word",
+    "affix",
+    "immediate_base",
+    "family_id",
+    "status",
+    *CASE_CHECK_FIELDS,
+    "remote_verdicts",
+    "reviewer",
+    "notes",
+    "updated_at",
+]
+
+RELATION_CANDIDATE_PATH = config.DATA_DIR / "relationship_verification.csv"
+RELATION_CANDIDATE_FIELDS = [
+    "derived_word",
+    "immediate_base",
+    "remote_relative",
+    "relationship_type",
+    "morphological_justification",
+    "pronunciation_evidence",
+    "stress_position",
+    "source",
+    "reviewer_decision",
+    "reviewer_notes",
+]
+
+
+def normalize_status(raw: Optional[str]) -> str:
+    key = (raw or "unreviewed").strip().lower()
+    return _LABEL_TO_STATUS.get(key, "unreviewed")
+
+
+def status_label(status: Optional[str]) -> str:
+    return STATUS_LABELS.get(normalize_status(status), "Unreviewed")
 
 
 def load(path: Path = PATH) -> Dict[Tuple[str, str], dict]:
@@ -32,7 +112,8 @@ def load(path: Path = PATH) -> Dict[Tuple[str, str], dict]:
 
 
 def status_of(base: str, relative: str, store: Dict[Tuple[str, str], dict]) -> str:
-    return (store.get((base.lower(), relative.lower())) or {}).get("status", "unreviewed")
+    raw = (store.get((base.lower(), relative.lower())) or {}).get("status", "unreviewed")
+    return normalize_status(raw)
 
 
 def save(entries: Iterable[dict], path: Path = PATH) -> int:
@@ -40,10 +121,13 @@ def save(entries: Iterable[dict], path: Path = PATH) -> int:
     store = load(path)
     for e in entries:
         key = (e["base"].lower(), e["relative"].lower())
-        if e.get("status", "unreviewed") == "unreviewed":
+        st = normalize_status(e.get("status", "unreviewed"))
+        if st == "unreviewed":
             store.pop(key, None)
         else:
-            store[key] = {k: e.get(k, "") for k in FIELDS}
+            row = {k: e.get(k, "") for k in FIELDS}
+            row["status"] = st
+            store[key] = row
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
@@ -57,3 +141,243 @@ def apply(base: str, relatives, store) -> Tuple[list, list]:
     """Remove rejected relatives. Returns (kept, rejected)."""
     kept = [r for r in relatives if status_of(base, r, store) != "rejected"]
     return kept, [r for r in relatives if r not in kept]
+
+
+def load_cases(path: Path = CASE_PATH) -> Dict[str, dict]:
+    """Load case-level linguist annotations keyed by lowercase target_word."""
+    out: Dict[str, dict] = {}
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                w = (r.get("target_word") or "").strip().lower()
+                if not w:
+                    continue
+                row = {k: (r.get(k) or "").strip() for k in CASE_FIELDS}
+                row["target_word"] = w
+                row["status"] = normalize_status(row.get("status"))
+                out[w] = row
+    except FileNotFoundError:
+        pass
+    except Exception:  # noqa: BLE001
+        return {}
+    return out
+
+
+def case_status(target_word: str, case_store: Dict[str, dict]) -> str:
+    row = (case_store or {}).get(target_word.strip().lower())
+    if not row:
+        return "unreviewed"
+    return normalize_status(row.get("status"))
+
+
+def is_case_verified(target_word: str, case_store: Dict[str, dict]) -> bool:
+    """True strictly when linguist status is Accepted and no core linguistic check failed ('no')."""
+    row = (case_store or {}).get(target_word.strip().lower())
+    if not row or normalize_status(row.get("status")) != "accepted":
+        return False
+    for chk in CASE_CHECK_FIELDS:
+        if (row.get(chk) or "").strip().lower() == "no":
+            return False
+    return True
+
+
+def save_cases(entries: Iterable[dict], path: Path = CASE_PATH) -> int:
+    """Merge case-level linguist reviews into CSV. Returns total rows persisted."""
+    store = load_cases(path)
+    now = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for e in entries:
+        w = (e.get("target_word") or "").strip().lower()
+        if not w:
+            continue
+        st = normalize_status(e.get("status", "unreviewed"))
+        row = {k: str(e.get(k, "") or "").strip() for k in CASE_FIELDS}
+        row["target_word"] = w
+        row["status"] = st
+        if not row.get("updated_at"):
+            row["updated_at"] = now
+        if st == "unreviewed" and not any(row.get(c) for c in CASE_CHECK_FIELDS) and not row.get("notes"):
+            store.pop(w, None)
+        else:
+            store[w] = row
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=CASE_FIELDS)
+        w.writeheader()
+        for r in store.values():
+            w.writerow({k: r.get(k, "") for k in CASE_FIELDS})
+    return len(store)
+
+
+def load_relationship_candidates(path: Path = RELATION_CANDIDATE_PATH) -> Dict[Tuple[str, str], dict]:
+    """Load candidate-relationship linguist reviews keyed by (derived_word, remote_relative)."""
+    out: Dict[Tuple[str, str], dict] = {}
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                dw = (r.get("derived_word") or "").strip().lower()
+                rr = (r.get("remote_relative") or "").strip().lower()
+                if not dw or not rr:
+                    continue
+                row = {k: (r.get(k) or "").strip() for k in RELATION_CANDIDATE_FIELDS}
+                row["derived_word"] = dw
+                row["remote_relative"] = rr
+                row["reviewer_decision"] = normalize_status(row.get("reviewer_decision"))
+                out[(dw, rr)] = row
+    except FileNotFoundError:
+        pass
+    except Exception:  # noqa: BLE001
+        return {}
+    return out
+
+
+def save_relationship_candidates(entries: Iterable[dict], path: Path = RELATION_CANDIDATE_PATH) -> int:
+    """Merge candidate-relationship annotations into CSV. Returns persisted count."""
+    store = load_relationship_candidates(path)
+    for e in entries:
+        dw = (e.get("derived_word") or "").strip().lower()
+        rr = (e.get("remote_relative") or "").strip().lower()
+        if not dw or not rr:
+            continue
+        dec = normalize_status(e.get("reviewer_decision", "unreviewed"))
+        row = {k: str(e.get(k, "") or "").strip() for k in RELATION_CANDIDATE_FIELDS}
+        row["derived_word"] = dw
+        row["remote_relative"] = rr
+        row["reviewer_decision"] = dec
+        if dec == "unreviewed" and not row.get("reviewer_notes"):
+            store.pop((dw, rr), None)
+        else:
+            store[(dw, rr)] = row
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=RELATION_CANDIDATE_FIELDS)
+        w.writeheader()
+        for r in store.values():
+            w.writerow({k: r.get(k, "") for k in RELATION_CANDIDATE_FIELDS})
+    return len(store)
+
+
+def import_relationship_csv(csv_data: Union[str, bytes], path: Path = RELATION_CANDIDATE_PATH) -> int:
+    """Parse an uploaded or exported CSV of candidate-relationship annotations and merge into store."""
+    text = csv_data.decode("utf-8", errors="replace") if isinstance(csv_data, (bytes, bytearray)) else str(csv_data)
+    reader = csv.DictReader(io.StringIO(text))
+    entries = []
+    for row in reader:
+        if (row.get("derived_word") or "").strip() and (row.get("remote_relative") or "").strip():
+            entries.append(row)
+    return save_relationship_candidates(entries, path=path)
+
+
+def export_relationship_template(
+    disagreement_records: Sequence[dict],
+    path: Path,
+    candidate_store: Optional[Dict[Tuple[str, str], dict]] = None,
+) -> int:
+    """Export one row per (derived_word, remote_relative) candidate without fabricating decisions."""
+    existing = candidate_store or {}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows: List[dict] = []
+    for rec in disagreement_records:
+        dw = str(rec.get("target_word", "")).strip().lower()
+        ib = str(rec.get("immediate_base", "")).strip().lower()
+        be = str(rec.get("base_evidence", "")).strip()
+        lv = rec.get("local_base_value", "")
+        rems = rec.get("remote_relatives") or []
+        rtypes = rec.get("remote_relationship_types") or []
+        rsrcs = rec.get("remote_evidence_sources") or []
+        rvals = rec.get("remote_family_values") or []
+        for rr, rt, rs, rv in zip(rems, rtypes, rsrcs, rvals):
+            rr_l = str(rr).strip().lower()
+            prev = existing.get((dw, rr_l), {})
+            rows.append({
+                "derived_word": dw,
+                "immediate_base": ib,
+                "remote_relative": rr_l,
+                "relationship_type": rt,
+                "morphological_justification": prev.get("morphological_justification") or f"base={be}; remote={rs}:{rt}",
+                "pronunciation_evidence": prev.get("pronunciation_evidence") or f"{rec.get('pronunciation_source', 'CMUdict')} (local={lv}, remote={rv}, obs={rec.get('observed_value', '')})",
+                "stress_position": str(rv),
+                "source": rs,
+                "reviewer_decision": prev.get("reviewer_decision", "unreviewed"),
+                "reviewer_notes": prev.get("reviewer_notes", ""),
+            })
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=RELATION_CANDIDATE_FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    return len(rows)
+
+
+def verified_family_ids(
+    records: Sequence[dict],
+    case_store: Optional[Dict[str, dict]] = None,
+    candidate_store: Optional[Dict[Tuple[str, str], dict]] = None,
+) -> Set[str]:
+    """Return canonical family_ids that have at least one human-Accepted verification."""
+    cs = case_store or {}
+    rs = candidate_store or {}
+    fids: Set[str] = set()
+    for rec in records:
+        tw = str(rec.get("target_word", "")).strip().lower()
+        fid = str(rec.get("family_id", ""))
+        if not fid:
+            continue
+        if is_case_verified(tw, cs):
+            fids.add(fid)
+            continue
+        for rr in (rec.get("remote_relatives") or []):
+            cand = rs.get((tw, str(rr).strip().lower()))
+            if cand and normalize_status(cand.get("reviewer_decision")) == "accepted":
+                fids.add(fid)
+                break
+    return fids
+
+
+def export_annotation_template(
+    records: Iterable[dict],
+    path: Path,
+    case_store: Optional[Dict[str, dict]] = None,
+) -> int:
+    """Write a spreadsheet-ready case annotation template without fabricating any judgements."""
+    existing = case_store or {}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    template_fields = [
+        "target_word",
+        "affix",
+        "family_id",
+        "immediate_base",
+        "base_evidence",
+        "local_base_value",
+        "remote_relatives_summary",
+        "observed_value",
+        "pronunciation_source",
+        "status",
+        *CASE_CHECK_FIELDS,
+        "remote_verdicts",
+        "reviewer",
+        "notes",
+    ]
+    rows: List[dict] = []
+    for rec in records:
+        tw = str(rec.get("target_word", "")).strip().lower()
+        prev = existing.get(tw, {})
+        rows.append({
+            "target_word": tw,
+            "affix": rec.get("affix", ""),
+            "family_id": rec.get("family_id", ""),
+            "immediate_base": rec.get("immediate_base", ""),
+            "base_evidence": rec.get("base_evidence", ""),
+            "local_base_value": rec.get("local_base_value", ""),
+            "remote_relatives_summary": rec.get("remote_relatives_summary", ""),
+            "observed_value": rec.get("observed_value", ""),
+            "pronunciation_source": rec.get("pronunciation_source", ""),
+            "status": prev.get("status", "unreviewed"),
+            **{chk: prev.get(chk, "") for chk in CASE_CHECK_FIELDS},
+            "remote_verdicts": prev.get("remote_verdicts", ""),
+            "reviewer": prev.get("reviewer", ""),
+            "notes": prev.get("notes", ""),
+        })
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=template_fields)
+        w.writeheader()
+        w.writerows(rows)
+    return len(rows)

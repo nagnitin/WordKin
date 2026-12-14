@@ -1,0 +1,3216 @@
+{
+  "feature": "stress_from_left",
+  "affixes": [
+    "able",
+    "ive",
+    "ion",
+    "ity",
+    "al",
+    "ment",
+    "ize",
+    "ous"
+  ],
+  "dictionary_audit": {
+    "cmudict_total_words": 126052,
+    "cmudict_missing_primary_stress": 82,
+    "cmudict_multi_pron_words": 8447,
+    "decomposable_affix_words_missing_primary_stress": 53
+  },
+  "cohorts": {
+    "legacy_concordance_only_split": {
+      "n_cases": 1604,
+      "n_hits": 931,
+      "strict_copy_base_accuracy": 0.5804,
+      "ci_95": [
+        0.5556,
+        0.6058
+      ],
+      "by_affix": {
+        "able": {
+          "n": 187,
+          "hits": 175,
+          "accuracy": 0.9358
+        },
+        "ive": {
+          "n": 151,
+          "hits": 118,
+          "accuracy": 0.7815
+        },
+        "ion": {
+          "n": 409,
+          "hits": 124,
+          "accuracy": 0.3032
+        },
+        "ity": {
+          "n": 182,
+          "hits": 29,
+          "accuracy": 0.1593
+        },
+        "al": {
+          "n": 344,
+          "hits": 199,
+          "accuracy": 0.5785
+        },
+        "ment": {
+          "n": 114,
+          "hits": 109,
+          "accuracy": 0.9561
+        },
+        "ize": {
+          "n": 148,
+          "hits": 138,
+          "accuracy": 0.9324
+        },
+        "ous": {
+          "n": 69,
+          "hits": 39,
+          "accuracy": 0.5652
+        }
+      },
+      "error_taxonomy": {
+        "stress_shift_toward_antepenult_or_affix": 266,
+        "other_phonological_stress_shift": 196,
+        "remote_family_lexical_conservatism": 169,
+        "heavy_penult_attraction": 40,
+        "truncation_or_non_additive_syllables": 2
+      },
+      "error_by_affix": {
+        "able": {
+          "remote_family_lexical_conservatism": 3,
+          "stress_shift_toward_antepenult_or_affix": 8,
+          "other_phonological_stress_shift": 1
+        },
+        "ive": {
+          "remote_family_lexical_conservatism": 14,
+          "stress_shift_toward_antepenult_or_affix": 10,
+          "truncation_or_non_additive_syllables": 2,
+          "other_phonological_stress_shift": 2,
+          "heavy_penult_attraction": 5
+        },
+        "ion": {
+          "remote_family_lexical_conservatism": 106,
+          "heavy_penult_attraction": 5,
+          "other_phonological_stress_shift": 173,
+          "stress_shift_toward_antepenult_or_affix": 1
+        },
+        "ity": {
+          "stress_shift_toward_antepenult_or_affix": 152,
+          "other_phonological_stress_shift": 1
+        },
+        "al": {
+          "heavy_penult_attraction": 28,
+          "remote_family_lexical_conservatism": 23,
+          "stress_shift_toward_antepenult_or_affix": 83,
+          "other_phonological_stress_shift": 11
+        },
+        "ment": {
+          "remote_family_lexical_conservatism": 3,
+          "other_phonological_stress_shift": 1,
+          "heavy_penult_attraction": 1
+        },
+        "ize": {
+          "remote_family_lexical_conservatism": 8,
+          "other_phonological_stress_shift": 2
+        },
+        "ous": {
+          "remote_family_lexical_conservatism": 12,
+          "stress_shift_toward_antepenult_or_affix": 12,
+          "other_phonological_stress_shift": 5,
+          "heavy_penult_attraction": 1
+        }
+      },
+      "variant_rescue_upper_bound_among_misses": 0,
+      "secondary_stress_at_bv_among_misses": 379,
+      "prefix_shifted_count": 208,
+      "prefix_shifted_accuracy": 0.8942,
+      "right_edge_stress_preserved_count": 519,
+      "bv_gt_n_new_count": 0,
+      "mean_zipf_base_minus_deriv_hits": 0.9776,
+      "mean_zipf_base_minus_deriv_misses": 0.6042,
+      "accuracy_by_syllable_delta": {
+        "-1": {
+          "n": 6,
+          "acc": 0.5
+        },
+        "0": {
+          "n": 100,
+          "acc": 0.82
+        },
+        "1": {
+          "n": 910,
+          "acc": 0.6923
+        },
+        "2": {
+          "n": 525,
+          "acc": 0.4
+        },
+        "3": {
+          "n": 45,
+          "acc": 0.0667
+        },
+        "4": {
+          "n": 17,
+          "acc": 0.1765
+        }
+      },
+      "sample_errors_by_category": {
+        "remote_family_lexical_conservatism": [
+          {
+            "word": "admirable",
+            "affix": "able",
+            "base": "admire",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "preferable",
+            "affix": "able",
+            "base": "prefer",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "reputable",
+            "affix": "able",
+            "base": "repute",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "acquisitive",
+            "affix": "ive",
+            "base": "acquisition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "declarative",
+            "affix": "ive",
+            "base": "declaration",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "definitive",
+            "affix": "ive",
+            "base": "definition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "stress_shift_toward_antepenult_or_affix": [
+          {
+            "word": "exportable",
+            "affix": "able",
+            "base": "export",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "extricable",
+            "affix": "able",
+            "base": "extricate",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "non-negotiable",
+            "affix": "able",
+            "base": "negotiable",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "word": "quantifiable",
+            "affix": "able",
+            "base": "quantify",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              4
+            ]
+          },
+          {
+            "word": "realizable",
+            "affix": "able",
+            "base": "realize",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "recognizable",
+            "affix": "able",
+            "base": "recognize",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "other_phonological_stress_shift": [
+          {
+            "word": "revocable",
+            "affix": "able",
+            "base": "revoke",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "counterproductive",
+            "affix": "ive",
+            "base": "productive",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "word": "oxidative",
+            "affix": "ive",
+            "base": "oxide",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "acclimation",
+            "affix": "ion",
+            "base": "acclimate",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "acidification",
+            "affix": "ion",
+            "base": "acid",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 5,
+            "n_base": 2,
+            "n_new": 6,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "adaptation",
+            "affix": "ion",
+            "base": "adapt",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              4
+            ]
+          }
+        ],
+        "truncation_or_non_additive_syllables": [
+          {
+            "word": "argumentative",
+            "affix": "ive",
+            "base": "argumentation",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 3,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "nutritive",
+            "affix": "ive",
+            "base": "nutrition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          }
+        ],
+        "heavy_penult_attraction": [
+          {
+            "word": "instinctive",
+            "affix": "ive",
+            "base": "instinct",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "preemptive",
+            "affix": "ive",
+            "base": "preempt",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "prospective",
+            "affix": "ive",
+            "base": "prospect",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "retrospective",
+            "affix": "ive",
+            "base": "retrospect",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "superconductive",
+            "affix": "ive",
+            "base": "superconductor",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 4,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              4,
+              5
+            ]
+          },
+          {
+            "word": "accession",
+            "affix": "ion",
+            "base": "access",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    "broad_all_eligible": {
+      "n_cases": 3655,
+      "n_hits": 2072,
+      "strict_copy_base_accuracy": 0.5669,
+      "ci_95": [
+        0.5484,
+        0.5865
+      ],
+      "by_affix": {
+        "able": {
+          "n": 349,
+          "hits": 308,
+          "accuracy": 0.8825
+        },
+        "ive": {
+          "n": 270,
+          "hits": 205,
+          "accuracy": 0.7593
+        },
+        "ion": {
+          "n": 1094,
+          "hits": 353,
+          "accuracy": 0.3227
+        },
+        "ity": {
+          "n": 394,
+          "hits": 102,
+          "accuracy": 0.2589
+        },
+        "al": {
+          "n": 873,
+          "hits": 549,
+          "accuracy": 0.6289
+        },
+        "ment": {
+          "n": 234,
+          "hits": 210,
+          "accuracy": 0.8974
+        },
+        "ize": {
+          "n": 216,
+          "hits": 190,
+          "accuracy": 0.8796
+        },
+        "ous": {
+          "n": 225,
+          "hits": 155,
+          "accuracy": 0.6889
+        }
+      },
+      "error_taxonomy": {
+        "other_phonological_stress_shift": 643,
+        "stress_shift_toward_antepenult_or_affix": 538,
+        "remote_family_lexical_conservatism": 169,
+        "spelling_guessed_or_unverified_base": 111,
+        "heavy_penult_attraction": 111,
+        "truncation_or_non_additive_syllables": 11
+      },
+      "error_by_affix": {
+        "able": {
+          "remote_family_lexical_conservatism": 3,
+          "spelling_guessed_or_unverified_base": 4,
+          "stress_shift_toward_antepenult_or_affix": 26,
+          "other_phonological_stress_shift": 8
+        },
+        "ive": {
+          "remote_family_lexical_conservatism": 14,
+          "truncation_or_non_additive_syllables": 4,
+          "stress_shift_toward_antepenult_or_affix": 11,
+          "spelling_guessed_or_unverified_base": 8,
+          "heavy_penult_attraction": 19,
+          "other_phonological_stress_shift": 9
+        },
+        "ion": {
+          "other_phonological_stress_shift": 547,
+          "heavy_penult_attraction": 39,
+          "remote_family_lexical_conservatism": 106,
+          "spelling_guessed_or_unverified_base": 47,
+          "stress_shift_toward_antepenult_or_affix": 1,
+          "truncation_or_non_additive_syllables": 1
+        },
+        "ity": {
+          "stress_shift_toward_antepenult_or_affix": 279,
+          "spelling_guessed_or_unverified_base": 10,
+          "other_phonological_stress_shift": 3
+        },
+        "al": {
+          "heavy_penult_attraction": 45,
+          "stress_shift_toward_antepenult_or_affix": 175,
+          "remote_family_lexical_conservatism": 23,
+          "other_phonological_stress_shift": 44,
+          "spelling_guessed_or_unverified_base": 34,
+          "truncation_or_non_additive_syllables": 3
+        },
+        "ment": {
+          "other_phonological_stress_shift": 12,
+          "spelling_guessed_or_unverified_base": 2,
+          "remote_family_lexical_conservatism": 3,
+          "heavy_penult_attraction": 3,
+          "stress_shift_toward_antepenult_or_affix": 4
+        },
+        "ize": {
+          "heavy_penult_attraction": 1,
+          "remote_family_lexical_conservatism": 8,
+          "spelling_guessed_or_unverified_base": 3,
+          "other_phonological_stress_shift": 7,
+          "stress_shift_toward_antepenult_or_affix": 4,
+          "truncation_or_non_additive_syllables": 3
+        },
+        "ous": {
+          "stress_shift_toward_antepenult_or_affix": 38,
+          "remote_family_lexical_conservatism": 12,
+          "spelling_guessed_or_unverified_base": 3,
+          "other_phonological_stress_shift": 13,
+          "heavy_penult_attraction": 4
+        }
+      },
+      "variant_rescue_upper_bound_among_misses": 0,
+      "secondary_stress_at_bv_among_misses": 852,
+      "prefix_shifted_count": 320,
+      "prefix_shifted_accuracy": 0.9094,
+      "right_edge_stress_preserved_count": 1018,
+      "bv_gt_n_new_count": 0,
+      "mean_zipf_base_minus_deriv_hits": 0.7538,
+      "mean_zipf_base_minus_deriv_misses": 0.5762,
+      "accuracy_by_syllable_delta": {
+        "-1": {
+          "n": 15,
+          "acc": 0.6667
+        },
+        "0": {
+          "n": 253,
+          "acc": 0.8577
+        },
+        "1": {
+          "n": 2078,
+          "acc": 0.6732
+        },
+        "2": {
+          "n": 1074,
+          "acc": 0.4041
+        },
+        "3": {
+          "n": 139,
+          "acc": 0.0504
+        },
+        "4": {
+          "n": 73,
+          "acc": 0.0685
+        },
+        "5": {
+          "n": 19,
+          "acc": 0.0
+        }
+      },
+      "sample_errors_by_category": {
+        "remote_family_lexical_conservatism": [
+          {
+            "word": "admirable",
+            "affix": "able",
+            "base": "admire",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "preferable",
+            "affix": "able",
+            "base": "prefer",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "reputable",
+            "affix": "able",
+            "base": "repute",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "acquisitive",
+            "affix": "ive",
+            "base": "acquisition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "declarative",
+            "affix": "ive",
+            "base": "declaration",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "definitive",
+            "affix": "ive",
+            "base": "definition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "spelling_guessed_or_unverified_base": [
+          {
+            "word": "compensable",
+            "affix": "able",
+            "base": "compensate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "disable",
+            "affix": "able",
+            "base": "dis",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "equable",
+            "affix": "able",
+            "base": "equate",
+            "base_ev": "spelling",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "explicable",
+            "affix": "able",
+            "base": "explicate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "aversive",
+            "affix": "ive",
+            "base": "avers",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "connive",
+            "affix": "ive",
+            "base": "conn",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 2,
+            "heavy_penult": true,
+            "remote_vals": []
+          }
+        ],
+        "stress_shift_toward_antepenult_or_affix": [
+          {
+            "word": "disagreeable",
+            "affix": "able",
+            "base": "dis",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "exportable",
+            "affix": "able",
+            "base": "export",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "extricable",
+            "affix": "able",
+            "base": "extricate",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "improbable",
+            "affix": "able",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "microwavable",
+            "affix": "able",
+            "base": "microwave",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "non-negotiable",
+            "affix": "able",
+            "base": "negotiable",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "other_phonological_stress_shift": [
+          {
+            "word": "enable",
+            "affix": "able",
+            "base": "en",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "estimable",
+            "affix": "able",
+            "base": "esteem",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "impenetrable",
+            "affix": "able",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "incomparable",
+            "affix": "able",
+            "base": "en",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "revocable",
+            "affix": "able",
+            "base": "revoke",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "unable",
+            "affix": "able",
+            "base": "un",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          }
+        ],
+        "truncation_or_non_additive_syllables": [
+          {
+            "word": "additive",
+            "affix": "ive",
+            "base": "addition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "argumentative",
+            "affix": "ive",
+            "base": "argumentation",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 3,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "cognitive",
+            "affix": "ive",
+            "base": "cognition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "nutritive",
+            "affix": "ive",
+            "base": "nutrition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "sanitation",
+            "affix": "ion",
+            "base": "sanitary",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "corneal",
+            "affix": "al",
+            "base": "cornea",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 2,
+            "heavy_penult": false,
+            "remote_vals": []
+          }
+        ],
+        "heavy_penult_attraction": [
+          {
+            "word": "contraceptive",
+            "affix": "ive",
+            "base": "contra",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "discursive",
+            "affix": "ive",
+            "base": "discourse",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "hypertensive",
+            "affix": "ive",
+            "base": "hyper",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "impassive",
+            "affix": "ive",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "instinctive",
+            "affix": "ive",
+            "base": "instinct",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "non-productive",
+            "affix": "ive",
+            "base": "non",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 1,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          }
+        ]
+      }
+    },
+    "broad_only_split": {
+      "n_cases": 1692,
+      "n_hits": 993,
+      "strict_copy_base_accuracy": 0.5869,
+      "ci_95": [
+        0.5612,
+        0.6113
+      ],
+      "by_affix": {
+        "able": {
+          "n": 195,
+          "hits": 180,
+          "accuracy": 0.9231
+        },
+        "ive": {
+          "n": 157,
+          "hits": 123,
+          "accuracy": 0.7834
+        },
+        "ion": {
+          "n": 433,
+          "hits": 136,
+          "accuracy": 0.3141
+        },
+        "ity": {
+          "n": 189,
+          "hits": 30,
+          "accuracy": 0.1587
+        },
+        "al": {
+          "n": 379,
+          "hits": 230,
+          "accuracy": 0.6069
+        },
+        "ment": {
+          "n": 116,
+          "hits": 111,
+          "accuracy": 0.9569
+        },
+        "ize": {
+          "n": 149,
+          "hits": 139,
+          "accuracy": 0.9329
+        },
+        "ous": {
+          "n": 74,
+          "hits": 44,
+          "accuracy": 0.5946
+        }
+      },
+      "error_taxonomy": {
+        "stress_shift_toward_antepenult_or_affix": 266,
+        "other_phonological_stress_shift": 196,
+        "remote_family_lexical_conservatism": 169,
+        "heavy_penult_attraction": 40,
+        "spelling_guessed_or_unverified_base": 26,
+        "truncation_or_non_additive_syllables": 2
+      },
+      "error_by_affix": {
+        "able": {
+          "remote_family_lexical_conservatism": 3,
+          "spelling_guessed_or_unverified_base": 3,
+          "stress_shift_toward_antepenult_or_affix": 8,
+          "other_phonological_stress_shift": 1
+        },
+        "ive": {
+          "remote_family_lexical_conservatism": 14,
+          "stress_shift_toward_antepenult_or_affix": 10,
+          "truncation_or_non_additive_syllables": 2,
+          "other_phonological_stress_shift": 2,
+          "heavy_penult_attraction": 5,
+          "spelling_guessed_or_unverified_base": 1
+        },
+        "ion": {
+          "remote_family_lexical_conservatism": 106,
+          "heavy_penult_attraction": 5,
+          "other_phonological_stress_shift": 173,
+          "spelling_guessed_or_unverified_base": 12,
+          "stress_shift_toward_antepenult_or_affix": 1
+        },
+        "ity": {
+          "stress_shift_toward_antepenult_or_affix": 152,
+          "spelling_guessed_or_unverified_base": 6,
+          "other_phonological_stress_shift": 1
+        },
+        "al": {
+          "heavy_penult_attraction": 28,
+          "remote_family_lexical_conservatism": 23,
+          "stress_shift_toward_antepenult_or_affix": 83,
+          "other_phonological_stress_shift": 11,
+          "spelling_guessed_or_unverified_base": 4
+        },
+        "ment": {
+          "remote_family_lexical_conservatism": 3,
+          "other_phonological_stress_shift": 1,
+          "heavy_penult_attraction": 1
+        },
+        "ize": {
+          "remote_family_lexical_conservatism": 8,
+          "other_phonological_stress_shift": 2
+        },
+        "ous": {
+          "remote_family_lexical_conservatism": 12,
+          "stress_shift_toward_antepenult_or_affix": 12,
+          "other_phonological_stress_shift": 5,
+          "heavy_penult_attraction": 1
+        }
+      },
+      "variant_rescue_upper_bound_among_misses": 0,
+      "secondary_stress_at_bv_among_misses": 388,
+      "prefix_shifted_count": 208,
+      "prefix_shifted_accuracy": 0.8942,
+      "right_edge_stress_preserved_count": 552,
+      "bv_gt_n_new_count": 0,
+      "mean_zipf_base_minus_deriv_hits": 0.9579,
+      "mean_zipf_base_minus_deriv_misses": 0.6179,
+      "accuracy_by_syllable_delta": {
+        "-1": {
+          "n": 8,
+          "acc": 0.625
+        },
+        "0": {
+          "n": 118,
+          "acc": 0.839
+        },
+        "1": {
+          "n": 962,
+          "acc": 0.6913
+        },
+        "2": {
+          "n": 541,
+          "acc": 0.403
+        },
+        "3": {
+          "n": 45,
+          "acc": 0.0667
+        },
+        "4": {
+          "n": 17,
+          "acc": 0.1765
+        }
+      },
+      "sample_errors_by_category": {
+        "remote_family_lexical_conservatism": [
+          {
+            "word": "admirable",
+            "affix": "able",
+            "base": "admire",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "preferable",
+            "affix": "able",
+            "base": "prefer",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "reputable",
+            "affix": "able",
+            "base": "repute",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "acquisitive",
+            "affix": "ive",
+            "base": "acquisition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "declarative",
+            "affix": "ive",
+            "base": "declaration",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "definitive",
+            "affix": "ive",
+            "base": "definition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "spelling_guessed_or_unverified_base": [
+          {
+            "word": "compensable",
+            "affix": "able",
+            "base": "compensate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "equable",
+            "affix": "able",
+            "base": "equate",
+            "base_ev": "spelling",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "explicable",
+            "affix": "able",
+            "base": "explicate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "perceptive",
+            "affix": "ive",
+            "base": "percept",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "cashion",
+            "affix": "ion",
+            "base": "cash",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 2,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "demilitarization",
+            "affix": "ion",
+            "base": "demilitarize",
+            "base_ev": "spelling",
+            "bv": 2,
+            "actual": 6,
+            "n_base": 5,
+            "n_new": 7,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          }
+        ],
+        "stress_shift_toward_antepenult_or_affix": [
+          {
+            "word": "exportable",
+            "affix": "able",
+            "base": "export",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "extricable",
+            "affix": "able",
+            "base": "extricate",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "non-negotiable",
+            "affix": "able",
+            "base": "negotiable",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "word": "quantifiable",
+            "affix": "able",
+            "base": "quantify",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              4
+            ]
+          },
+          {
+            "word": "realizable",
+            "affix": "able",
+            "base": "realize",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "recognizable",
+            "affix": "able",
+            "base": "recognize",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "other_phonological_stress_shift": [
+          {
+            "word": "revocable",
+            "affix": "able",
+            "base": "revoke",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "counterproductive",
+            "affix": "ive",
+            "base": "productive",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "word": "oxidative",
+            "affix": "ive",
+            "base": "oxide",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "acclimation",
+            "affix": "ion",
+            "base": "acclimate",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "acidification",
+            "affix": "ion",
+            "base": "acid",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 5,
+            "n_base": 2,
+            "n_new": 6,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "adaptation",
+            "affix": "ion",
+            "base": "adapt",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              4
+            ]
+          }
+        ],
+        "truncation_or_non_additive_syllables": [
+          {
+            "word": "argumentative",
+            "affix": "ive",
+            "base": "argumentation",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 3,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "nutritive",
+            "affix": "ive",
+            "base": "nutrition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          }
+        ],
+        "heavy_penult_attraction": [
+          {
+            "word": "instinctive",
+            "affix": "ive",
+            "base": "instinct",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "preemptive",
+            "affix": "ive",
+            "base": "preempt",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "prospective",
+            "affix": "ive",
+            "base": "prospect",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "retrospective",
+            "affix": "ive",
+            "base": "retrospect",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "superconductive",
+            "affix": "ive",
+            "base": "superconductor",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 4,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              4,
+              5
+            ]
+          },
+          {
+            "word": "accession",
+            "affix": "ion",
+            "base": "access",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      }
+    },
+    "concordance_all_eligible": {
+      "n_cases": 2523,
+      "n_hits": 1477,
+      "strict_copy_base_accuracy": 0.5854,
+      "ci_95": [
+        0.5653,
+        0.606
+      ],
+      "by_affix": {
+        "able": {
+          "n": 288,
+          "hits": 273,
+          "accuracy": 0.9479
+        },
+        "ive": {
+          "n": 216,
+          "hits": 176,
+          "accuracy": 0.8148
+        },
+        "ion": {
+          "n": 737,
+          "hits": 232,
+          "accuracy": 0.3148
+        },
+        "ity": {
+          "n": 286,
+          "hits": 55,
+          "accuracy": 0.1923
+        },
+        "al": {
+          "n": 520,
+          "hits": 324,
+          "accuracy": 0.6231
+        },
+        "ment": {
+          "n": 162,
+          "hits": 156,
+          "accuracy": 0.963
+        },
+        "ize": {
+          "n": 182,
+          "hits": 170,
+          "accuracy": 0.9341
+        },
+        "ous": {
+          "n": 132,
+          "hits": 91,
+          "accuracy": 0.6894
+        }
+      },
+      "error_taxonomy": {
+        "other_phonological_stress_shift": 426,
+        "stress_shift_toward_antepenult_or_affix": 382,
+        "remote_family_lexical_conservatism": 169,
+        "heavy_penult_attraction": 62,
+        "truncation_or_non_additive_syllables": 7
+      },
+      "error_by_affix": {
+        "able": {
+          "remote_family_lexical_conservatism": 3,
+          "other_phonological_stress_shift": 2,
+          "stress_shift_toward_antepenult_or_affix": 10
+        },
+        "ive": {
+          "remote_family_lexical_conservatism": 14,
+          "truncation_or_non_additive_syllables": 4,
+          "stress_shift_toward_antepenult_or_affix": 10,
+          "other_phonological_stress_shift": 5,
+          "heavy_penult_attraction": 7
+        },
+        "ion": {
+          "other_phonological_stress_shift": 378,
+          "remote_family_lexical_conservatism": 106,
+          "heavy_penult_attraction": 19,
+          "stress_shift_toward_antepenult_or_affix": 1,
+          "truncation_or_non_additive_syllables": 1
+        },
+        "ity": {
+          "stress_shift_toward_antepenult_or_affix": 228,
+          "other_phonological_stress_shift": 3
+        },
+        "al": {
+          "heavy_penult_attraction": 34,
+          "remote_family_lexical_conservatism": 23,
+          "other_phonological_stress_shift": 25,
+          "stress_shift_toward_antepenult_or_affix": 113,
+          "truncation_or_non_additive_syllables": 1
+        },
+        "ment": {
+          "remote_family_lexical_conservatism": 3,
+          "other_phonological_stress_shift": 2,
+          "heavy_penult_attraction": 1
+        },
+        "ize": {
+          "remote_family_lexical_conservatism": 8,
+          "truncation_or_non_additive_syllables": 1,
+          "other_phonological_stress_shift": 3
+        },
+        "ous": {
+          "remote_family_lexical_conservatism": 12,
+          "stress_shift_toward_antepenult_or_affix": 20,
+          "other_phonological_stress_shift": 8,
+          "heavy_penult_attraction": 1
+        }
+      },
+      "variant_rescue_upper_bound_among_misses": 0,
+      "secondary_stress_at_bv_among_misses": 595,
+      "prefix_shifted_count": 307,
+      "prefix_shifted_accuracy": 0.9055,
+      "right_edge_stress_preserved_count": 755,
+      "bv_gt_n_new_count": 0,
+      "mean_zipf_base_minus_deriv_hits": 0.9114,
+      "mean_zipf_base_minus_deriv_misses": 0.5824,
+      "accuracy_by_syllable_delta": {
+        "-1": {
+          "n": 8,
+          "acc": 0.625
+        },
+        "0": {
+          "n": 144,
+          "acc": 0.8333
+        },
+        "1": {
+          "n": 1447,
+          "acc": 0.6959
+        },
+        "2": {
+          "n": 824,
+          "acc": 0.409
+        },
+        "3": {
+          "n": 70,
+          "acc": 0.0571
+        },
+        "4": {
+          "n": 28,
+          "acc": 0.1429
+        }
+      },
+      "sample_errors_by_category": {
+        "remote_family_lexical_conservatism": [
+          {
+            "word": "admirable",
+            "affix": "able",
+            "base": "admire",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "preferable",
+            "affix": "able",
+            "base": "prefer",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "reputable",
+            "affix": "able",
+            "base": "repute",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "acquisitive",
+            "affix": "ive",
+            "base": "acquisition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "declarative",
+            "affix": "ive",
+            "base": "declaration",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "definitive",
+            "affix": "ive",
+            "base": "definition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "other_phonological_stress_shift": [
+          {
+            "word": "estimable",
+            "affix": "able",
+            "base": "esteem",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "revocable",
+            "affix": "able",
+            "base": "revoke",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "counterproductive",
+            "affix": "ive",
+            "base": "productive",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "word": "negative",
+            "affix": "ive",
+            "base": "negate",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "oxidative",
+            "affix": "ive",
+            "base": "oxide",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "remunerative",
+            "affix": "ive",
+            "base": "remunerate",
+            "base_ev": "wiktionary-text",
+            "bv": 4,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              4
+            ]
+          }
+        ],
+        "stress_shift_toward_antepenult_or_affix": [
+          {
+            "word": "exportable",
+            "affix": "able",
+            "base": "export",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "extricable",
+            "affix": "able",
+            "base": "extricate",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "microwavable",
+            "affix": "able",
+            "base": "microwave",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "non-negotiable",
+            "affix": "able",
+            "base": "negotiable",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "word": "quantifiable",
+            "affix": "able",
+            "base": "quantify",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              4
+            ]
+          },
+          {
+            "word": "realisable",
+            "affix": "able",
+            "base": "realise",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          }
+        ],
+        "truncation_or_non_additive_syllables": [
+          {
+            "word": "additive",
+            "affix": "ive",
+            "base": "addition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "argumentative",
+            "affix": "ive",
+            "base": "argumentation",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 3,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "cognitive",
+            "affix": "ive",
+            "base": "cognition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "nutritive",
+            "affix": "ive",
+            "base": "nutrition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "sanitation",
+            "affix": "ion",
+            "base": "sanitary",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "familial",
+            "affix": "al",
+            "base": "family",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          }
+        ],
+        "heavy_penult_attraction": [
+          {
+            "word": "instinctive",
+            "affix": "ive",
+            "base": "instinct",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "photorefractive",
+            "affix": "ive",
+            "base": "refractive",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 4,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "preemptive",
+            "affix": "ive",
+            "base": "preempt",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "prospective",
+            "affix": "ive",
+            "base": "prospect",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "radioactive",
+            "affix": "ive",
+            "base": "radio",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 4,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "retrospective",
+            "affix": "ive",
+            "base": "retrospect",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              3
+            ]
+          }
+        ]
+      }
+    },
+    "broad_including_ambiguous": {
+      "n_cases": 3935,
+      "n_hits": 2226,
+      "strict_copy_base_accuracy": 0.5657,
+      "ci_95": [
+        0.5472,
+        0.5856
+      ],
+      "by_affix": {
+        "able": {
+          "n": 390,
+          "hits": 339,
+          "accuracy": 0.8692
+        },
+        "ive": {
+          "n": 306,
+          "hits": 229,
+          "accuracy": 0.7484
+        },
+        "ion": {
+          "n": 1181,
+          "hits": 387,
+          "accuracy": 0.3277
+        },
+        "ity": {
+          "n": 423,
+          "hits": 106,
+          "accuracy": 0.2506
+        },
+        "al": {
+          "n": 916,
+          "hits": 579,
+          "accuracy": 0.6321
+        },
+        "ment": {
+          "n": 257,
+          "hits": 226,
+          "accuracy": 0.8794
+        },
+        "ize": {
+          "n": 228,
+          "hits": 201,
+          "accuracy": 0.8816
+        },
+        "ous": {
+          "n": 234,
+          "hits": 159,
+          "accuracy": 0.6795
+        }
+      },
+      "error_taxonomy": {
+        "other_phonological_stress_shift": 670,
+        "stress_shift_toward_antepenult_or_affix": 562,
+        "remote_family_lexical_conservatism": 178,
+        "heavy_penult_attraction": 114,
+        "spelling_guessed_or_unverified_base": 112,
+        "cmu_pronunciation_variant_artifact": 62,
+        "truncation_or_non_additive_syllables": 11
+      },
+      "error_by_affix": {
+        "able": {
+          "cmu_pronunciation_variant_artifact": 10,
+          "remote_family_lexical_conservatism": 3,
+          "spelling_guessed_or_unverified_base": 4,
+          "stress_shift_toward_antepenult_or_affix": 26,
+          "other_phonological_stress_shift": 8
+        },
+        "ive": {
+          "remote_family_lexical_conservatism": 14,
+          "truncation_or_non_additive_syllables": 4,
+          "stress_shift_toward_antepenult_or_affix": 11,
+          "spelling_guessed_or_unverified_base": 8,
+          "cmu_pronunciation_variant_artifact": 10,
+          "heavy_penult_attraction": 21,
+          "other_phonological_stress_shift": 9
+        },
+        "ion": {
+          "other_phonological_stress_shift": 574,
+          "heavy_penult_attraction": 39,
+          "remote_family_lexical_conservatism": 113,
+          "spelling_guessed_or_unverified_base": 47,
+          "cmu_pronunciation_variant_artifact": 19,
+          "stress_shift_toward_antepenult_or_affix": 1,
+          "truncation_or_non_additive_syllables": 1
+        },
+        "ity": {
+          "stress_shift_toward_antepenult_or_affix": 297,
+          "spelling_guessed_or_unverified_base": 11,
+          "cmu_pronunciation_variant_artifact": 5,
+          "other_phonological_stress_shift": 3,
+          "remote_family_lexical_conservatism": 1
+        },
+        "al": {
+          "heavy_penult_attraction": 46,
+          "stress_shift_toward_antepenult_or_affix": 179,
+          "remote_family_lexical_conservatism": 23,
+          "other_phonological_stress_shift": 44,
+          "spelling_guessed_or_unverified_base": 34,
+          "cmu_pronunciation_variant_artifact": 8,
+          "truncation_or_non_additive_syllables": 3
+        },
+        "ment": {
+          "stress_shift_toward_antepenult_or_affix": 5,
+          "cmu_pronunciation_variant_artifact": 6,
+          "other_phonological_stress_shift": 12,
+          "spelling_guessed_or_unverified_base": 2,
+          "remote_family_lexical_conservatism": 3,
+          "heavy_penult_attraction": 3
+        },
+        "ize": {
+          "heavy_penult_attraction": 1,
+          "remote_family_lexical_conservatism": 8,
+          "spelling_guessed_or_unverified_base": 3,
+          "other_phonological_stress_shift": 7,
+          "stress_shift_toward_antepenult_or_affix": 5,
+          "truncation_or_non_additive_syllables": 3
+        },
+        "ous": {
+          "stress_shift_toward_antepenult_or_affix": 38,
+          "remote_family_lexical_conservatism": 13,
+          "spelling_guessed_or_unverified_base": 3,
+          "other_phonological_stress_shift": 13,
+          "cmu_pronunciation_variant_artifact": 4,
+          "heavy_penult_attraction": 4
+        }
+      },
+      "variant_rescue_upper_bound_among_misses": 62,
+      "secondary_stress_at_bv_among_misses": 897,
+      "prefix_shifted_count": 351,
+      "prefix_shifted_accuracy": 0.9088,
+      "right_edge_stress_preserved_count": 1104,
+      "bv_gt_n_new_count": 0,
+      "mean_zipf_base_minus_deriv_hits": 0.7741,
+      "mean_zipf_base_minus_deriv_misses": 0.5859,
+      "accuracy_by_syllable_delta": {
+        "-1": {
+          "n": 15,
+          "acc": 0.6667
+        },
+        "0": {
+          "n": 258,
+          "acc": 0.8488
+        },
+        "1": {
+          "n": 2246,
+          "acc": 0.6741
+        },
+        "2": {
+          "n": 1173,
+          "acc": 0.4015
+        },
+        "3": {
+          "n": 144,
+          "acc": 0.0486
+        },
+        "4": {
+          "n": 76,
+          "acc": 0.0658
+        },
+        "5": {
+          "n": 19,
+          "acc": 0.0
+        }
+      },
+      "sample_errors_by_category": {
+        "cmu_pronunciation_variant_artifact": [
+          {
+            "word": "addressable",
+            "affix": "able",
+            "base": "address",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "attributable",
+            "affix": "able",
+            "base": "attribute",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "combinable",
+            "affix": "able",
+            "base": "combine",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "word": "comparable",
+            "affix": "able",
+            "base": "compare",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              4
+            ]
+          },
+          {
+            "word": "consolable",
+            "affix": "able",
+            "base": "console",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "contestable",
+            "affix": "able",
+            "base": "contest",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          }
+        ],
+        "remote_family_lexical_conservatism": [
+          {
+            "word": "admirable",
+            "affix": "able",
+            "base": "admire",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "preferable",
+            "affix": "able",
+            "base": "prefer",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "reputable",
+            "affix": "able",
+            "base": "repute",
+            "base_ev": "wiktionary-text",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "word": "acquisitive",
+            "affix": "ive",
+            "base": "acquisition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "declarative",
+            "affix": "ive",
+            "base": "declaration",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "definitive",
+            "affix": "ive",
+            "base": "definition",
+            "base_ev": "morphynet",
+            "bv": 3,
+            "actual": 2,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2,
+              3
+            ]
+          }
+        ],
+        "spelling_guessed_or_unverified_base": [
+          {
+            "word": "compensable",
+            "affix": "able",
+            "base": "compensate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "disable",
+            "affix": "able",
+            "base": "dis",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "equable",
+            "affix": "able",
+            "base": "equate",
+            "base_ev": "spelling",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "explicable",
+            "affix": "able",
+            "base": "explicate",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "aversive",
+            "affix": "ive",
+            "base": "avers",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "connive",
+            "affix": "ive",
+            "base": "conn",
+            "base_ev": "spelling",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 2,
+            "heavy_penult": true,
+            "remote_vals": []
+          }
+        ],
+        "stress_shift_toward_antepenult_or_affix": [
+          {
+            "word": "disagreeable",
+            "affix": "able",
+            "base": "dis",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "exportable",
+            "affix": "able",
+            "base": "export",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": [
+              1,
+              2
+            ]
+          },
+          {
+            "word": "extricable",
+            "affix": "able",
+            "base": "extricate",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              3
+            ]
+          },
+          {
+            "word": "improbable",
+            "affix": "able",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "microwavable",
+            "affix": "able",
+            "base": "microwave",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 3,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "non-negotiable",
+            "affix": "able",
+            "base": "negotiable",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3,
+              4
+            ]
+          }
+        ],
+        "other_phonological_stress_shift": [
+          {
+            "word": "enable",
+            "affix": "able",
+            "base": "en",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "estimable",
+            "affix": "able",
+            "base": "esteem",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "impenetrable",
+            "affix": "able",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "incomparable",
+            "affix": "able",
+            "base": "en",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": []
+          },
+          {
+            "word": "revocable",
+            "affix": "able",
+            "base": "revoke",
+            "base_ev": "wiktionary-affix",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "unable",
+            "affix": "able",
+            "base": "un",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": []
+          }
+        ],
+        "truncation_or_non_additive_syllables": [
+          {
+            "word": "additive",
+            "affix": "ive",
+            "base": "addition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "argumentative",
+            "affix": "ive",
+            "base": "argumentation",
+            "base_ev": "morphynet",
+            "bv": 4,
+            "actual": 3,
+            "n_base": 5,
+            "n_new": 5,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "cognitive",
+            "affix": "ive",
+            "base": "cognition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "nutritive",
+            "affix": "ive",
+            "base": "nutrition",
+            "base_ev": "morphynet",
+            "bv": 2,
+            "actual": 1,
+            "n_base": 3,
+            "n_new": 3,
+            "heavy_penult": false,
+            "remote_vals": [
+              2,
+              3
+            ]
+          },
+          {
+            "word": "sanitation",
+            "affix": "ion",
+            "base": "sanitary",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 4,
+            "n_new": 4,
+            "heavy_penult": false,
+            "remote_vals": [
+              1
+            ]
+          },
+          {
+            "word": "corneal",
+            "affix": "al",
+            "base": "cornea",
+            "base_ev": "morphynet",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 3,
+            "n_new": 2,
+            "heavy_penult": false,
+            "remote_vals": []
+          }
+        ],
+        "heavy_penult_attraction": [
+          {
+            "word": "contraceptive",
+            "affix": "ive",
+            "base": "contra",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "discursive",
+            "affix": "ive",
+            "base": "discourse",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "hypertensive",
+            "affix": "ive",
+            "base": "hyper",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 2,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "impassive",
+            "affix": "ive",
+            "base": "im",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 1,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": []
+          },
+          {
+            "word": "instinctive",
+            "affix": "ive",
+            "base": "instinct",
+            "base_ev": "wiktionary-text",
+            "bv": 1,
+            "actual": 2,
+            "n_base": 2,
+            "n_new": 3,
+            "heavy_penult": true,
+            "remote_vals": [
+              2
+            ]
+          },
+          {
+            "word": "non-productive",
+            "affix": "ive",
+            "base": "non",
+            "base_ev": "wiktionary-affix",
+            "bv": 1,
+            "actual": 3,
+            "n_base": 1,
+            "n_new": 4,
+            "heavy_penult": true,
+            "remote_vals": []
+          }
+        ]
+      }
+    }
+  }
+}

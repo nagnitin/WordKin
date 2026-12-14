@@ -1,6 +1,7 @@
 """WordKin: run with   streamlit run app.py"""
 import hashlib
 import inspect
+import json
 import random
 import sys
 import time
@@ -17,9 +18,9 @@ try:
 except Exception:  # noqa: BLE001
     st_components = None
 
-from vbx import (audio, celex as celex_mod, compare, compose, config, counterfactual, discovery, families, freq,
-                 meanings, model, morphynet, online, phonology, pivot, pronounce_guide, syllables, tts_sync, ui,
-                 verified, wiktionary)
+from vbx import (audio, celex as celex_mod, compare, compose, config, conservatism_test, counterfactual, discovery,
+                 families, freq, meanings, model, morphynet, online, phonology, pivot, pronounce_guide, syllables,
+                 tts_sync, ui, verified, wiktionary)
 from vbx.lexicon import load_lexicon
 from vbx.pronounce import Pronouncer
 
@@ -492,7 +493,10 @@ def render_meaning_cards(items) -> None:
 
 # ---------- header ----------
 md(ui.hero(APP_NAME, "Type any English word — real or invented — to see its rhythm, origins, and how word families shape pronunciation."))
-_TAB_LABELS = ["Home", "Word Explorer", "Build a Word", "Compare Models", "Pattern Finder", "Speak & Check"]
+_TAB_LABELS = [
+    "Home", "Word Explorer", "Build a Word", "Compare Models",
+    "Lexical Conservatism Prediction Test", "Pattern Finder", "Speak & Check",
+]
 tabs = (
     st.tabs(_TAB_LABELS, key="main_tabs", on_change="rerun")
     if _TABS_HAS_KEY else st.tabs(_TAB_LABELS)
@@ -1340,6 +1344,754 @@ def tab_compare():
             )
 
 
+# ---------- tab: lexical conservatism test ----------
+def _render_conservatism_visuals(
+    target_word: str,
+    eq_label: str,
+    bases: list,
+    n_syl: int,
+    top_syl: int,
+    probs: dict,
+    syl_chunks: list,
+    rem_rows: list,
+) -> None:
+    """Render side-by-side Lexical Family Voting SVG + stress strip alongside the relatives table."""
+    top_chunk = syl_chunks[top_syl - 1] if 1 <= top_syl <= len(syl_chunks) else ""
+    voters = [
+        {
+            "word": b.word,
+            "kind": b.kind,
+            "value": b.value,
+            "weight": 1.0 if b.kind == "local" else 0.7,
+        }
+        for b in bases
+        if b.value is not None
+    ]
+    c_diag, c_rem = st.columns([1.35, 1.0], gap="large")
+    with c_diag:
+        st.markdown("**Lexical Family Graph & Syllable Stress Profile**")
+        if voters:
+            md(ui.voting_graph_svg(
+                eq_label, top_syl, voters, target_word=target_word, stress_syl_text=top_chunk,
+            ))
+            md(ui.legend())
+        md(ui.stress_strip(target_word, probs, max(1, int(n_syl)), top_syl, syllables=syl_chunks))
+    with c_rem:
+        st.markdown("**Discovered Family Relatives & Provenance**")
+        if rem_rows:
+            st.dataframe(pd.DataFrame(rem_rows), hide_index=True, height=340)
+        else:
+            md(ui.note(
+                "info",
+                "No aligned remote relatives",
+                "Prediction uses the immediate base and/or phonological markedness.",
+            ))
+
+
+def _load_or_fit_conservatism_suite(lex_obj, wikt_obj, morphy_obj, celex_obj, rel_store, case_store):
+    """Return Train-fitted `FittedModelSuite` instantaneously from disk/session, fitting only if missing."""
+    suite_path = config.ROOT / "results" / "fitted_conservatism_suite.json"
+    cache_key = ("cons_suite", lex_obj.source, suite_path.exists() and suite_path.stat().st_mtime, len(rel_store))
+    cached = st.session_state.get("cons_suite_cache")
+    if cached and cached.get("key") == cache_key:
+        return cached["suite"]
+    suite = conservatism_test.load_suite(suite_path)
+    if suite is None:
+        corpus = conservatism_test.build_enriched_corpus(
+            lex_obj, wikt=wikt_obj, morphy=morphy_obj, celex=celex_obj,
+            verified_rel_store=rel_store, verified_case_store=case_store, zipf_fn=freq.zipf,
+        )
+        train_all = [ec for ec in corpus["all_eligible"] if ec.split == "train"]
+        suite = conservatism_test.fit_model_suite(train_all, lex=lex_obj, morphy=morphy_obj, wikt=wikt_obj)
+    st.session_state["cons_suite_cache"] = {"key": cache_key, "suite": suite}
+    return suite
+
+
+def tab_conservatism():
+    md(ui.headline(
+        "Lexical Conservatism Prediction Test",
+        "Test ANY English or novel word live, inspect strict family-disjoint evaluations of local-base vs. "
+        "remote-family hypotheses on genuine disagreements, and record linguist verifications.",
+    ))
+
+    root_dir = config.ROOT
+    ds_json_path = root_dir / "data" / "disagreement_dataset.json"
+    ds_csv_path = root_dir / "data" / "disagreement_dataset.csv"
+    eval_json_path = root_dir / "results" / "conservatism_evaluation.json"
+    err_json_path = root_dir / "results" / "baseline_error_analysis.json"
+    tmpl_csv_path = root_dir / "data" / "linguist_annotation_template.csv"
+    rel_tmpl_csv_path = root_dir / "data" / "relationship_verification_template.csv"
+
+    case_store = verified.load_cases()
+    rel_store = verified.load()
+    cand_store = verified.load_relationship_candidates()
+
+    # Load saved disagreement records early if available so live lookup can tag split membership
+    saved_records = []
+    if ds_json_path.exists():
+        try:
+            saved_records = json.loads(ds_json_path.read_text(encoding="utf-8")).get("records") or []
+        except Exception:  # noqa: BLE001
+            saved_records = []
+
+    # --- Interactive Live Adaptive Any-Word Predictor ---
+    st.session_state.setdefault("cons_live_word", "remediable")
+    st.markdown("#### Test Any Word Live (Adaptive to Existing, Prefixed, Inflected, Root & Novel Words)")
+    w_in_col, w_info_col = st.columns([2.2, 1.8])
+    with w_in_col:
+        typed_live_w = st.text_input(
+            "Type any English or novel word",
+            key="cons_live_word",
+            placeholder="e.g. remediable, gelatinoid, parodiable, acceptability, unhappy, blargable",
+        ).strip()
+    with w_info_col:
+        st.caption(
+            "Zero target-stress leakage: predicts strictly from immediate base, remote family relatives "
+            "(CMU/Wiktionary/MorphyNet/orthography), and metrical markedness using Train-fitted weights."
+        )
+
+    ex_words = ["remediable", "gelatinoid", "parodiable", "acceptability", "unthinkability", "photographic", "unhappy", "blargable"]
+    ex_cols = st.columns(len(ex_words))
+    for i, ew in enumerate(ex_words):
+        if ex_cols[i].button(ew, key=f"cons_ex_{ew}"):
+            st.session_state["cons_live_word"] = ew
+            st.rerun()
+
+    if typed_live_w:
+        live_suite = _load_or_fit_conservatism_suite(lex, wikt, morphy, celex, rel_store, case_store)
+        live_res = conservatism_test.predict_arbitrary_word(
+            typed_live_w, live_suite, lex=lex, wikt=wikt, morphy=morphy, celex=celex,
+            zipf_fn=freq.zipf, verified_rel_store=rel_store, verified_case_store=case_store,
+            corpus_records=saved_records,
+        )
+        if not live_res.get("ok"):
+            md(ui.note("warn", "Invalid word input", live_res.get("error", "")))
+        else:
+            dm = live_res.get("dataset_match")
+            split_tag = f"In disagreement dataset ({dm['split']} split)" if dm else "Live adaptive analysis"
+            base_lbl = (
+                f"{live_res['immediate_base']} (syl {live_res['local_base_value']}, {live_res['base_evidence']})"
+                if live_res["immediate_base"] else f"None ({live_res['base_evidence']})"
+            )
+            obs_lbl = (
+                f"Syl {live_res['observed_value']} ({live_res['observed_source']})"
+                if live_res["observed_value"] is not None else "Unavailable"
+            )
+            md(ui.kpi_row([
+                (live_res["target_word"], f"{live_res['n_syllables']} syllables · {split_tag}"),
+                (base_lbl, f"Affix model: {live_res['model_affix']}"),
+                (str(len(live_res["remote_relatives"])), f"Remote relatives (consensus syl {live_res['remote_consensus_value'] or '-'})"),
+                (obs_lbl, "Post-prediction reference (hidden during inference)"),
+            ]))
+
+            dis_flag = "Genuine Disagreement (Local ≠ Remote)" if live_res["genuine_disagreement"] else "Local & Remote Agree / Non-Competing"
+            md(ui.verdict(
+                f"{live_res['target_word']}: {live_res['explanation_class']}",
+                f"{dis_flag} | Surface affix: -{live_res['surface_affix'] or 'none'} | "
+                f"Penult weight: {'heavy' if live_res['heavy_penult'] else 'light'} | Reference reliable: {live_res['observed_reliable']}",
+            ))
+
+            syl_chunks = live_res["syllable_chunks"] or [live_res["target_word"]]
+            def _fmt_stress(k: int) -> str:
+                return "-".join(s.upper() if idx + 1 == k else s.lower() for idx, s in enumerate(syl_chunks))
+
+            live_rows = []
+            for mk, mname in conservatism_test.MODEL_DISPLAY_NAMES.items():
+                if mk not in live_res["predictions"]:
+                    continue
+                pv = live_res["predictions"][mk]
+                live_rows.append({
+                    "Model": mname,
+                    "Pred Syllable": pv,
+                    "Stress Pattern": _fmt_stress(pv),
+                    "Confidence": live_res["confidences"].get(mk),
+                    "Matches Ref?": (
+                        "-" if live_res["observed_value"] is None
+                        else ("Yes" if pv == live_res["observed_value"] else "No")
+                    ),
+                })
+            st.dataframe(pd.DataFrame(live_rows), hide_index=True)
+
+            rem_rows = [
+                {"Relative": r["word"], "Aligned Syl": r["value"], "Relationship": r["rel_type"], "Source": r["source"]}
+                for r in (live_res.get("remote_relatives") or [])
+            ]
+            top_live = live_res["predictions"].get("combined_voting_rel", 1)
+            live_probs = (live_res.get("probs") or {}).get("combined_voting_rel") or {top_live: 1.0}
+            eq_lbl = f"{live_res['immediate_base'] or live_res['target_word']} + -{live_res['surface_affix'] or 'none'}"
+            _render_conservatism_visuals(
+                live_res["target_word"],
+                eq_lbl,
+                live_res["bases_for_diagram"],
+                int(live_res["n_syllables"]),
+                top_live,
+                live_probs,
+                syl_chunks,
+                rem_rows,
+            )
+
+    st.divider()
+
+    live_key = ("conservatism_live", lex.source, len(case_store), len(rel_store))
+    run_live = st.button("Re-run live split & evaluation with current annotations", type="secondary", key="run_cons_live")
+    if run_live:
+        pbar = st.empty()
+        _slot_md(pbar, ui.progress_bar(0.15, "Building global lexical-family graph...", "Scanning 8 English affixes"))
+        corpus = conservatism_test.build_enriched_corpus(
+            lex, wikt=wikt, morphy=morphy, celex=celex,
+            verified_rel_store=rel_store, verified_case_store=case_store, zipf_fn=freq.zipf,
+        )
+        _slot_md(pbar, ui.progress_bar(0.50, "Fitting models strictly on Train...", "Zero holdout leakage"))
+        train_all = [ec for ec in corpus["all_eligible"] if ec.split == "train"]
+        suite_all = conservatism_test.fit_model_suite(train_all, lex=lex, morphy=morphy, wikt=wikt)
+        test_broad = [ec for ec in corpus["broad_disagreement"] if ec.split == "test"]
+        test_conc = [ec for ec in corpus["concordance_disagreement"] if ec.split == "test"]
+        ev_broad_all = conservatism_test.evaluate_suite_on_cases(
+            corpus["broad_disagreement"], suite_all, lex=lex, morphy=morphy, wikt=wikt, n_boot=120,
+        )
+        ev_broad_test = conservatism_test.evaluate_suite_on_cases(
+            test_broad, suite_all, lex=lex, morphy=morphy, wikt=wikt, n_boot=120,
+        )
+        ev_conc_test = conservatism_test.evaluate_suite_on_cases(
+            test_conc, suite_all, lex=lex, morphy=morphy, wikt=wikt, n_boot=120,
+        )
+        ev_elig_test = conservatism_test.evaluate_suite_on_cases(
+            [ec for ec in corpus["all_eligible"] if ec.split == "test"],
+            suite_all, lex=lex, morphy=morphy, wikt=wikt, n_boot=120,
+        )
+        _slot_clear(pbar)
+        st.session_state["cons_live_payload"] = {
+            "key": live_key,
+            "n_all_eligible": len(corpus["all_eligible"]),
+            "n_broad_disagreement": len(corpus["broad_disagreement"]),
+            "n_concordance_disagreement": len(corpus["concordance_disagreement"]),
+            "split_audit": corpus["split_audit"],
+            "records": ev_broad_all["records"],
+            "cohorts": {
+                "Untouched Test: All Eligible Words": ev_elig_test,
+                "Untouched Test: Broad Disagreement": ev_broad_test,
+                "Untouched Test: Concordance Disagreement": ev_conc_test,
+            },
+        }
+
+    live_payload = st.session_state.get("cons_live_payload")
+    ds_data = None
+    eval_data = None
+    if live_payload and live_payload.get("key") == live_key:
+        ds_data = live_payload
+        eval_data = {"live_cohorts": live_payload["cohorts"], "split_audit": live_payload["split_audit"]}
+    else:
+        if ds_json_path.exists():
+            try:
+                ds_data = json.loads(ds_json_path.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                ds_data = None
+        if eval_json_path.exists():
+            try:
+                eval_data = json.loads(eval_json_path.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                eval_data = None
+
+    if not ds_data and not eval_data:
+        md(ui.note(
+            "info",
+            "Disagreement dataset not yet generated on disk",
+            "Click 'Re-run live split & evaluation' above or run scripts/build_disagreement_dataset.py and scripts/run_conservatism_evaluation.py.",
+        ))
+        return
+
+    n_elig = int((ds_data or {}).get("n_all_eligible") or (eval_data or {}).get("dataset_sizes", {}).get("all_eligible", 0))
+    n_broad = int((ds_data or {}).get("n_broad_disagreement") or (eval_data or {}).get("dataset_sizes", {}).get("broad_disagreement", 0))
+    n_conc = int((ds_data or {}).get("n_concordance_disagreement") or (eval_data or {}).get("dataset_sizes", {}).get("concordance_disagreement", 0))
+    records = (ds_data or {}).get("records") or []
+    ver_accepted = sum(1 for w in case_store if verified.is_case_verified(w, case_store))
+    ver_fam_cnt = len(verified.verified_family_ids(records, case_store, cand_store))
+    split_audit = (ds_data or eval_data or {}).get("split_audit", {})
+    n_fams = sum((split_audit.get("family_counts") or {}).values()) if split_audit else 0
+    clean_lbl = "Zero leakage verified" if split_audit.get("is_clean") else "Check split audit"
+
+    md(ui.kpi_row([
+        (f"{n_elig:,}", "All eligible derived words"),
+        (f"{n_broad:,} / {n_conc:,}", "Disagreement (broad / dict concordance)"),
+        (f"{n_fams:,}", f"Global families ({clean_lbl})"),
+        (f"{ver_accepted:,} cases / {ver_fam_cnt:,} families", "Linguist-verified (Accepted)"),
+    ]))
+    if ver_accepted == 0 and ver_fam_cnt == 0:
+        md(ui.note(
+            "warn",
+            "Verified dataset size: 0 human-accepted cases / 0 verified families so far",
+            "All current predictions are evaluated on unverified automated dictionary/corpus links kept strictly "
+            "separate from verified reporting. Use the Linguist Verification workflow below to annotate or import CSV reviews.",
+        ))
+
+    if records:
+        with st.expander("Evidence-Quality Breakdown (Base Evidence, Remote Sources & Verification Status)"):
+            ev_col1, ev_col2, ev_col3 = st.columns(3)
+            with ev_col1:
+                be_counts = pd.Series([r.get("base_evidence", "unknown") for r in records]).value_counts()
+                st.markdown("**Immediate Base Evidence**")
+                st.dataframe(pd.DataFrame({"Evidence": be_counts.index, "Cases": be_counts.values}), hide_index=True)
+            with ev_col2:
+                src_flat = [s for r in records for s in (r.get("remote_evidence_sources") or [])]
+                if src_flat:
+                    rs_counts = pd.Series(src_flat).value_counts()
+                    st.markdown("**Remote Relative Links by Source**")
+                    st.dataframe(pd.DataFrame({"Source": rs_counts.index, "Links": rs_counts.values}), hide_index=True)
+            with ev_col3:
+                st_counts = pd.Series([verified.status_label(r.get("linguist_status", "unreviewed")) for r in records]).value_counts()
+                st.markdown("**Linguist Verification Status**")
+                st.dataframe(pd.DataFrame({"Status": st_counts.index, "Cases": st_counts.values}), hide_index=True)
+
+    # --- Evaluation tables on identical untouched test cases ---
+    cohort_map = {}
+    if eval_data and "live_cohorts" in eval_data:
+        cohort_map = eval_data["live_cohorts"]
+    elif eval_data and "evaluations" in eval_data:
+        ev_top = eval_data["evaluations"]
+        t_all = ev_top.get("trained_on_all_eligible") or {}
+        t_dis = ev_top.get("trained_on_disagreement_only") or {}
+        if t_all.get("strict_morphological_disagreement_test"):
+            cohort_map["Train(All Eligible) -> Untouched Test (Strict Morphological Disagreement)"] = t_all["strict_morphological_disagreement_test"]
+        if t_all.get("broad_disagreement_test"):
+            cohort_map["Train(All Eligible) -> Untouched Test (Broad Disagreement)"] = t_all["broad_disagreement_test"]
+        if t_all.get("concordance_disagreement_test"):
+            cohort_map["Train(All Eligible) -> Untouched Test (Concordance Disagreement)"] = t_all["concordance_disagreement_test"]
+        if t_all.get("agreeing_secondary_test"):
+            cohort_map["Secondary: Train(All Eligible) -> Untouched Test (Agreeing Relatives Only)"] = t_all["agreeing_secondary_test"]
+        if t_all.get("all_eligible_test"):
+            cohort_map["Train(All Eligible) -> Untouched Test (All Eligible)"] = t_all["all_eligible_test"]
+        if t_dis.get("strict_morphological_disagreement_test"):
+            cohort_map["Train(Disagreement Only) -> Untouched Test (Strict Morphological Disagreement)"] = t_dis["strict_morphological_disagreement_test"]
+        if t_dis.get("broad_disagreement_test"):
+            cohort_map["Train(Disagreement Only) -> Untouched Test (Broad Disagreement)"] = t_dis["broad_disagreement_test"]
+        if t_dis.get("concordance_disagreement_test"):
+            cohort_map["Train(Disagreement Only) -> Untouched Test (Concordance Disagreement)"] = t_dis["concordance_disagreement_test"]
+
+    if cohort_map:
+        cohort_choice = st.selectbox("Evaluation regime & untouched test cohort", list(cohort_map.keys()), key="cons_cohort")
+        cdata = cohort_map[cohort_choice]
+        models_dict = cdata.get("models") or {}
+        rows_tbl = []
+        for mkey, ms in models_dict.items():
+            ci = ms.get("accuracy_ci95")
+            ci_str = f"[{ci[0]:.1%}, {ci[1]:.1%}]" if isinstance(ci, list) and len(ci) == 2 else ""
+            rows_tbl.append({
+                "Model": ms.get("label", mkey),
+                "Accuracy": round(float(ms.get("accuracy", 0.0)), 4),
+                "95% CI": ci_str,
+                "Balanced Acc": round(float(ms.get("balanced_accuracy", 0.0)), 4),
+                "Macro F1": round(float(ms.get("f1_macro", 0.0)), 4),
+                "Log Loss": round(float(ms.get("log_loss", 0.0)), 4),
+                "Brier Score": round(float(ms.get("brier_score", 0.0)), 4),
+                "ECE": round(float(ms.get("ece", 0.0)), 4),
+            })
+        mdf = pd.DataFrame(rows_tbl)
+        st.markdown(f"**Identical-case comparison (`n = {cdata.get('n', 0)}`, `families = {cdata.get('n_families', 0)}`)**")
+        st.dataframe(mdf, hide_index=True)
+
+        if len(mdf):
+            ch = (alt.Chart(mdf)
+                  .mark_bar(cornerRadiusTopRight=5, cornerRadiusBottomRight=5, color="#14A39B")
+                  .encode(y=alt.Y("Model:N", sort="-x", title=""),
+                          x=alt.X("Accuracy:Q", scale=alt.Scale(domain=[0, 1]), title="Held-out accuracy"),
+                          tooltip=["Model", "Accuracy", "Balanced Acc", "Macro F1", "Log Loss", "Brier Score", "ECE"])
+                  .properties(height=max(240, 28 * len(mdf))))
+            show_chart(ch)
+
+        c_exp1, c_exp2 = st.columns(2)
+        with c_exp1:
+            st.markdown("**Explanation Outcomes (Model-based: Local+Mark vs Remote+Mark)**")
+            st.dataframe(pd.DataFrame([
+                {"Outcome": k, "Cases": v} for k, v in (cdata.get("explanations_model_based") or {}).items()
+            ]), hide_index=True)
+        with c_exp2:
+            st.markdown("**Raw Unadjusted Evidence (Local value vs Direct Remote Consensus)**")
+            st.dataframe(pd.DataFrame([
+                {"Outcome": k, "Cases": v} for k, v in (cdata.get("explanations_raw_base_vs_remote") or {}).items()
+            ]), hide_index=True)
+
+        gate = cdata.get("m_improvement_gate") or {}
+        paired_fc = cdata.get("paired_formal_vs_computational") or {}
+        if gate or paired_fc:
+            with st.expander("Formal Steriade (1999, 2025) Analysis & CORR_BL M-Improvement Gate", expanded=False):
+                st.caption(
+                    "WordKin is a computational framework inspired by Steriade (1999, 2025). The formal models "
+                    "`formal_corr_bl_2025` (explicit CORR_BL + M-improvement gate) and `formal_lex_1999` "
+                    "(Lex[±stress], LexCat via MorphyNet/Wiktionary POS, and consonant-skeleton stem allomorphy) "
+                    "approximate key formal constraints on identical English stress data, rather than claiming verbatim "
+                    "cross-linguistic reproduction (e.g., French liaison/hiatus is outside scope)."
+                )
+                for gkey, glabel in (("all_conflicted", "All Conflicted Binary Cases"), ("third_group_conflicted", "Third-Group Subset (-able, -ive, -ize)")):
+                    sub = gate.get(gkey) or {}
+                    if sub.get("n_binary_cases", 0) > 0:
+                        st.markdown(f"##### {glabel} (`n = {sub.get('n_binary_cases', 0)}`)")
+                        n_opt = sub.get("optimizing_br_adopted_br", 0) + sub.get("optimizing_br_kept_bl", 0)
+                        n_no = sub.get("no_optimizing_br_adopted_br", 0) + sub.get("no_optimizing_br_kept_bl", 0)
+                        gcols = st.columns(3)
+                        gcols[0].metric(
+                            "BR Rate When M Improves",
+                            f"{(sub.get('adoption_rate_when_br_improves_m') or 0.0):.1%}",
+                            f"k={sub.get('optimizing_br_adopted_br', 0)}/{n_opt}",
+                        )
+                        gcols[1].metric(
+                            "BR Rate When M Not Improved",
+                            f"{(sub.get('adoption_rate_when_br_does_not_improve_m') or 0.0):.1%}",
+                            f"k={sub.get('no_optimizing_br_adopted_br', 0)}/{n_no}",
+                        )
+                        fp = float(sub.get("fisher_exact_p") if sub.get("fisher_exact_p") is not None else 1.0)
+                        gcols[2].metric("Fisher Exact p-value", "< 1e-6" if fp < 1e-6 else f"{fp:.4g}")
+                if paired_fc:
+                    st.markdown("##### Paired Formal vs. Computational Comparisons (Family-Clustered Bootstrap 95% CI)")
+                    prows = []
+                    for pname, pval in paired_fc.items():
+                        prows.append({
+                            "Comparison": pname.replace("_", " "),
+                            "Delta Acc": round(float(pval.get("mean") or 0.0), 4),
+                            "95% CI": f"[{float(pval.get('low') or 0.0):+.4f}, {float(pval.get('high') or 0.0):+.4f}]",
+                            "Clear Diff": bool(pval.get("clear", False)),
+                        })
+                    st.dataframe(pd.DataFrame(prows), hide_index=True)
+
+        with st.expander("Per-Affix, Per-Relationship-Type & Calibration Reliability Breakdown"):
+            af_rows = []
+            for af, afd in sorted((cdata.get("by_affix") or {}).items()):
+                ms_af = afd.get("models") or {}
+                af_rows.append({
+                    "Affix": f"-{af}", "Cases": afd.get("n", 0),
+                    "Strict Copy-Base": round((ms_af.get("strict_copy_base") or {}).get("accuracy") or 0.0, 3),
+                    "Structure-Aware Local": round((ms_af.get("structure_aware_local") or {}).get("accuracy") or 0.0, 3),
+                    "Pure Remote": round((ms_af.get("strict_remote_consensus") or {}).get("accuracy") or 0.0, 3),
+                    "Local+Mark": round((ms_af.get("local_base_only") or {}).get("accuracy") or 0.0, 3),
+                    "Remote+Mark": round((ms_af.get("remote_family_only") or {}).get("accuracy") or 0.0, 3),
+                    "Combined Rel": round((ms_af.get("combined_voting_rel") or {}).get("accuracy") or 0.0, 3),
+                    "Formal 2025": round((ms_af.get("formal_corr_bl_2025") or {}).get("accuracy") or 0.0, 3),
+                    "Formal 1999": round((ms_af.get("formal_lex_1999") or {}).get("accuracy") or 0.0, 3),
+                })
+            if af_rows:
+                st.markdown("##### Per-Affix Accuracy")
+                st.dataframe(pd.DataFrame(af_rows), hide_index=True)
+
+            rt_rows = []
+            for rt, rtd in sorted((cdata.get("by_relationship_type") or {}).items()):
+                ms_rt = rtd.get("models") or {}
+                rt_rows.append({
+                    "Dominant Remote Relationship": rt, "Cases": rtd.get("n", 0),
+                    "Strict Copy-Base": round((ms_rt.get("strict_copy_base") or {}).get("accuracy") or 0.0, 3),
+                    "Pure Remote": round((ms_rt.get("strict_remote_consensus") or {}).get("accuracy") or 0.0, 3),
+                    "Combined Rel": round((ms_rt.get("combined_voting_rel") or {}).get("accuracy") or 0.0, 3),
+                })
+            if rt_rows:
+                st.markdown("##### Per-Relationship-Type Accuracy")
+                st.dataframe(pd.DataFrame(rt_rows), hide_index=True)
+
+            es_rows = []
+            for es, esd in sorted((cdata.get("by_evidence_source") or {}).items()):
+                ms_es = esd.get("models") or {}
+                es_rows.append({
+                    "Dominant Evidence Source": es, "Cases": esd.get("n", 0),
+                    "Strict Copy-Base": round((ms_es.get("strict_copy_base") or {}).get("accuracy") or 0.0, 3),
+                    "Local+Mark": round((ms_es.get("local_base_only") or {}).get("accuracy") or 0.0, 3),
+                    "Remote+Mark": round((ms_es.get("remote_family_only") or {}).get("accuracy") or 0.0, 3),
+                    "Combined Rel": round((ms_es.get("combined_voting_rel") or {}).get("accuracy") or 0.0, 3),
+                })
+            if es_rows:
+                st.markdown("##### Per-Evidence-Source Accuracy")
+                st.dataframe(pd.DataFrame(es_rows), hide_index=True)
+
+            cm_pick = st.selectbox("Confusion Matrix for model", list(models_dict.keys()),
+                                   format_func=lambda k: (models_dict.get(k) or {}).get("label", k), key="cons_cm_pick")
+            cm_dict = (models_dict.get(cm_pick) or {}).get("confusion_matrix") or {}
+            if cm_dict:
+                all_lbls = sorted({k for k in cm_dict} | {pk for row in cm_dict.values() for pk in row}, key=lambda x: int(x))
+                cm_df = pd.DataFrame(
+                    [{**{"Actual \\ Pred": f"Syl {ak}"}, **{f"Pred {pk}": cm_dict.get(ak, {}).get(pk, 0) for pk in all_lbls}}
+                     for ak in all_lbls]
+                )
+                st.dataframe(cm_df, hide_index=True)
+
+            cal_bins = (models_dict.get("combined_voting_rel") or {}).get("calibration_bins") or []
+            if cal_bins:
+                st.markdown("##### Calibration Reliability (Combined Relationship-Aware Model)")
+                st.dataframe(pd.DataFrame(cal_bins), hide_index=True)
+
+    # --- Strict Copy-the-Base Audit & Error Analysis ---
+    if err_json_path.exists():
+        try:
+            err_data = json.loads(err_json_path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            err_data = None
+        if err_data:
+            with st.expander("Strict Copy-the-Base Baseline Audit & Error Analysis"):
+                da = err_data.get("dictionary_audit") or {}
+                st.caption(
+                    f"CMUdict audit: {da.get('cmudict_total_words', 0):,} entries, "
+                    f"{da.get('cmudict_multi_pron_words', 0):,} multi-pronunciation words, "
+                    f"{da.get('decomposable_affix_words_missing_primary_stress', 0)} derived pairs missing primary stress."
+                )
+                cohs = err_data.get("cohorts") or {}
+                audit_coh = st.selectbox("Baseline audit cohort", list(cohs.keys()), key="cons_err_coh")
+                ac = cohs[audit_coh]
+                st.markdown(
+                    f"**Strict Copy-the-Base = {ac.get('strict_copy_base_accuracy', 0.0):.2%}** "
+                    f"(`n = {ac.get('n_cases', 0):,}`, secondary stress at base position in `{ac.get('secondary_stress_at_bv_among_misses', 0):,}` misses, "
+                    f"prefix-shifted accuracy `{ac.get('prefix_shifted_accuracy')}`)."
+                )
+                tax = ac.get("error_taxonomy") or {}
+                if tax:
+                    st.dataframe(pd.DataFrame([{"Failure Category": k, "Misses": v} for k, v in tax.items()]), hide_index=True)
+
+    # --- CSV Exports & Annotation Import ---
+    d_col1, d_col2, d_col3 = st.columns(3)
+    with d_col1:
+        if ds_csv_path.exists():
+            st.download_button(
+                "Download Disagreement Dataset (CSV)",
+                ds_csv_path.read_bytes(),
+                file_name="wordkin_disagreement_dataset.csv",
+                mime="text/csv",
+                key="dl_disagree_csv",
+            )
+    with d_col2:
+        if rel_tmpl_csv_path.exists():
+            st.download_button(
+                "Export Candidate Relationships (CSV)",
+                rel_tmpl_csv_path.read_bytes(),
+                file_name="relationship_verification_template.csv",
+                mime="text/csv",
+                key="dl_rel_tmpl_csv",
+            )
+    with d_col3:
+        if tmpl_csv_path.exists():
+            st.download_button(
+                "Export Case Annotation Template (CSV)",
+                tmpl_csv_path.read_bytes(),
+                file_name="linguist_annotation_template.csv",
+                mime="text/csv",
+                key="dl_tmpl_csv",
+            )
+
+    rel_upload = st.file_uploader("Import Reviewed Candidate Relationships (CSV)", type=["csv"], key="rel_csv_up")
+    if rel_upload is not None:
+        imported_n = verified.import_relationship_csv(rel_upload.getvalue())
+        st.success(f"Imported and saved candidate-relationship annotations ({imported_n} total rows in data/relationship_verification.csv).")
+
+    # --- Case-level Inspector & Linguist Verification Form ---
+    st.divider()
+    md(ui.headline("Case Inspector & Linguist Verification",
+                   "Type ANY word (disagreement dataset, other splits, extended suffixes, roots, or novel words) "
+                   "to inspect competing local vs. remote explanations, visualize its family, and record linguistic judgments."))
+    f1, f2, f3 = st.columns([1.0, 1.2, 1.4])
+    with f1:
+        split_f = st.selectbox("Split", ["All", "test", "val", "train"], key="cons_split_f")
+    with f2:
+        expl_f = st.selectbox("Outcome filter", ["All"] + list(conservatism_test.EXPLANATION_CLASSES), key="cons_expl_f")
+    with f3:
+        search_q = st.text_input(
+            "Type or search any word", "", key="cons_search",
+            placeholder="Type any word (e.g. remediable, gelatinoid, unhappy, blargable)",
+        ).strip().lower()
+
+    filtered = [
+        r for r in records
+        if (split_f == "All" or r.get("split") == split_f)
+        and (expl_f == "All" or r.get("explanation_class") == expl_f)
+        and (not search_q or search_q in r.get("target_word", "").lower())
+    ]
+
+    rec = None
+    is_live_adaptive = False
+    clean_q = "".join(ch for ch in search_q if ch.isalpha())
+    exact_in_filtered = next((r for r in filtered if r.get("target_word", "").lower() == clean_q), None) if clean_q else None
+
+    if filtered:
+        st.caption(f"Showing {len(filtered)} matching disagreement cases (adaptive live analysis also available for any typed word).")
+        opts = [r["target_word"] for r in filtered[:400]]
+        live_opt = f"[Live adaptive] {search_q}"
+        if clean_q and exact_in_filtered is None:
+            opts = opts + [live_opt]
+        pick_w = st.selectbox("Inspect word", opts, key="cons_pick_w")
+        if pick_w == live_opt:
+            is_live_adaptive = True
+        else:
+            rec = next(r for r in filtered if r["target_word"] == pick_w)
+    elif clean_q:
+        # Automatically adapt to ANY typed word even if outside disagreement dataset / current filter!
+        in_other = next((r for r in records if r.get("target_word", "").lower() == clean_q), None)
+        if in_other is not None and split_f == "All" and expl_f == "All":
+            rec = in_other
+        else:
+            if in_other is not None:
+                st.info(f"'{clean_q}' is in the '{in_other.get('split')}' split ({in_other.get('explanation_class')}); displaying live adaptive inspection.")
+            else:
+                st.info(f"'{clean_q}' is outside the 629-case disagreement subset; displaying live adaptive analysis.")
+            is_live_adaptive = True
+    else:
+        st.caption(f"Showing 0 of {len(records)} disagreement cases under the selected filter. Type any word above to inspect it live.")
+
+    if is_live_adaptive and search_q:
+        insp_suite = _load_or_fit_conservatism_suite(lex, wikt, morphy, celex, rel_store, case_store)
+        ares = conservatism_test.predict_arbitrary_word(
+            search_q, insp_suite, lex=lex, wikt=wikt, morphy=morphy, celex=celex,
+            zipf_fn=freq.zipf, verified_rel_store=rel_store, verified_case_store=case_store,
+            corpus_records=records,
+        )
+        if not ares.get("ok"):
+            md(ui.note("warn", "Cannot analyze typed input", ares.get("error", "")))
+        else:
+            rem_list = ares.get("remote_relatives") or []
+            dm = ares.get("dataset_match") or {}
+            rec = {
+                "target_word": ares["target_word"],
+                "affix": ares["surface_affix"] or ares["model_affix"],
+                "family_id": dm.get("family_id") or f"live_{ares['target_word']}",
+                "split": dm.get("split") or "live",
+                "immediate_base": ares["immediate_base"] or ares["target_word"],
+                "base_evidence": ares["base_evidence"],
+                "local_base_value": ares["local_base_value"],
+                "remote_relatives": [r["word"] for r in rem_list],
+                "remote_relationship_types": [r["rel_type"] for r in rem_list],
+                "remote_evidence_sources": [r["source"] for r in rem_list],
+                "remote_family_values": [r["value"] for r in rem_list],
+                "remote_consensus_value": ares["remote_consensus_value"],
+                "dominant_relationship_type": rem_list[0]["rel_type"] if rem_list else "none",
+                "observed_value": ares["observed_value"],
+                "n_syllables": ares["n_syllables"],
+                "heavy_penult": ares["heavy_penult"],
+                "pronunciation_source": ares["observed_source"],
+                "evidence_provenance": ares["base_evidence"],
+                "genuine_disagreement": ares["genuine_disagreement"],
+                "explanation_class": ares["explanation_class"],
+                "raw_evidence_class": ares["raw_evidence_class"],
+                "linguist_status": ares["linguist_status"],
+                "linguist_verified": ares["linguist_verified"],
+                "predictions": ares["predictions"],
+                "confidences": ares["confidences"],
+                "_syllable_chunks": ares["syllable_chunks"],
+                "_bases_for_diagram": ares["bases_for_diagram"],
+            }
+
+    if rec is not None:
+        pick_w = rec["target_word"]
+        interp = conservatism_test.interpret_case(rec)
+        md(ui.verdict(
+            f"{rec['target_word']} (-{rec['affix'] or 'none'}, {rec['split']} split): {interp['explanation_class']}",
+            f"Verdict: {interp['theoretical_verdict']} | {interp['interpretation']} | Reliability: {interp['evidence_reliability']}",
+        ))
+
+        preds = rec["predictions"]
+        confs = rec["confidences"]
+        obs_v = rec.get("observed_value")
+        try:
+            insp_chunks = rec.get("_syllable_chunks") or syllables.syllabify_word(pick_w, int(rec["n_syllables"]))
+        except Exception:  # noqa: BLE001
+            insp_chunks = [pick_w]
+
+        def _fmt_insp_stress(k: int) -> str:
+            return "-".join(s.upper() if idx + 1 == k else s.lower() for idx, s in enumerate(insp_chunks))
+
+        cmp_case_df = pd.DataFrame([
+            {"Model": conservatism_test.MODEL_DISPLAY_NAMES.get(mk, mk),
+             "Predicted Syllable": preds[mk],
+             "Stress Pattern": _fmt_insp_stress(preds[mk]),
+             "Confidence": confs.get(mk),
+             "Observed": obs_v if obs_v is not None else "-",
+             "Correct?": ("-" if obs_v is None else bool(preds[mk] == obs_v))}
+            for mk in conservatism_test.MODEL_DISPLAY_NAMES if mk in preds
+        ])
+        st.dataframe(cmp_case_df, hide_index=True)
+
+        # Visual SVG connected lexical family graph + relatives table
+        if rec.get("_bases_for_diagram") is not None:
+            vis_bases = rec["_bases_for_diagram"]
+        else:
+            vis_bases = [model.Base(rec["immediate_base"], rec["local_base_value"], "local", rel_type=rec["base_evidence"], source=rec["base_evidence"])]
+            for rw, rv, rt, rs in zip(
+                rec["remote_relatives"], rec["remote_family_values"],
+                rec["remote_relationship_types"], rec["remote_evidence_sources"],
+            ):
+                vis_bases.append(model.Base(rw, rv, "remote", rel_type=rt, source=rs))
+        insp_rem_rows = [
+            {"Relative": rw, "Aligned Syl": rv, "Relationship": rt, "Source": rs}
+            for rw, rv, rt, rs in zip(
+                rec.get("remote_relatives") or [],
+                rec.get("remote_family_values") or [],
+                rec.get("remote_relationship_types") or [],
+                rec.get("remote_evidence_sources") or [],
+            )
+        ]
+        top_insp = preds.get("combined_voting_rel", 1)
+        try:
+            vis_pr = model.predict(
+                [b for b in vis_bases if b.value is not None] or [model.Base("_root", 1, "local")],
+                int(rec["n_syllables"]), FEATURE, model.Params(),
+                heavy_penult=bool(rec.get("heavy_penult", False)),
+            )
+            insp_probs = vis_pr.probs
+        except Exception:  # noqa: BLE001
+            insp_probs = {top_insp: float(confs.get("combined_voting_rel") or 1.0)}
+        _render_conservatism_visuals(
+            pick_w,
+            f"{rec['immediate_base']} + -{rec['affix'] or 'none'}",
+            vis_bases,
+            int(rec["n_syllables"]),
+            top_insp,
+            insp_probs,
+            insp_chunks,
+            insp_rem_rows,
+        )
+
+        insp_key_sfx = hashlib.md5(pick_w.lower().encode("utf-8")).hexdigest()[:8]
+        with st.expander("Annotate / Verify this case (Linguist Verification Workflow)"):
+            prev = case_store.get(pick_w.lower(), {})
+            c_col1, c_col2 = st.columns(2)
+            chk_opts = ["", "yes", "no", "uncertain"]
+            rem_opts = ["", "yes", "partial", "no", "uncertain"]
+            with c_col1:
+                b_ok = st.selectbox("Immediate base relationship correct?", chk_opts,
+                                    index=chk_opts.index(prev.get("base_correct", "")) if prev.get("base_correct", "") in chk_opts else 0,
+                                    key=f"lv_base_ok_{insp_key_sfx}")
+                r_ok = st.selectbox("Remote relatives morphologically relevant?", rem_opts,
+                                    index=rem_opts.index(prev.get("remote_relatives_relevant", "")) if prev.get("remote_relatives_relevant", "") in rem_opts else 0,
+                                    key=f"lv_rem_ok_{insp_key_sfx}")
+                s_ok = st.selectbox("Relationship synchronically valid?", chk_opts,
+                                    index=chk_opts.index(prev.get("synchronically_valid", "")) if prev.get("synchronically_valid", "") in chk_opts else 0,
+                                    key=f"lv_sync_ok_{insp_key_sfx}")
+            with c_col2:
+                p_ok = st.selectbox("Phonological property correctly extracted?", chk_opts,
+                                    index=chk_opts.index(prev.get("property_extracted_ok", "")) if prev.get("property_extracted_ok", "") in chk_opts else 0,
+                                    key=f"lv_prop_ok_{insp_key_sfx}")
+                o_ok = st.selectbox("Observed pronunciation reliable?", chk_opts,
+                                    index=chk_opts.index(prev.get("observed_pron_reliable", "")) if prev.get("observed_pron_reliable", "") in chk_opts else 0,
+                                    key=f"lv_obs_ok_{insp_key_sfx}")
+                g_ok = st.selectbox("Genuinely illustrates competing explanations?", chk_opts,
+                                    index=chk_opts.index(prev.get("genuine_competing_case", "")) if prev.get("genuine_competing_case", "") in chk_opts else 0,
+                                    key=f"lv_gen_ok_{insp_key_sfx}")
+            st_opts = ["Unreviewed", "Accepted", "Rejected", "Uncertain", "Needs further investigation"]
+            cur_lbl = verified.status_label(prev.get("status", "unreviewed"))
+            sel_lbl = st.radio("Annotation status", st_opts,
+                               index=st_opts.index(cur_lbl) if cur_lbl in st_opts else 0,
+                               horizontal=True, key=f"lv_status_{insp_key_sfx}")
+            rev_name = st.text_input("Linguist / reviewer ID", prev.get("reviewer", ""), key=f"lv_reviewer_{insp_key_sfx}")
+            rev_note = st.text_area("Linguistic notes & per-relative verdicts", prev.get("notes", ""), key=f"lv_notes_{insp_key_sfx}")
+            if st.button("Save linguist annotation", type="primary", key=f"lv_save_{insp_key_sfx}"):
+                total_saved = verified.save_cases([{
+                    "target_word": pick_w,
+                    "affix": rec["affix"],
+                    "immediate_base": rec["immediate_base"],
+                    "family_id": rec["family_id"],
+                    "status": verified.normalize_status(sel_lbl),
+                    "base_correct": b_ok,
+                    "remote_relatives_relevant": r_ok,
+                    "synchronically_valid": s_ok,
+                    "property_extracted_ok": p_ok,
+                    "observed_pron_reliable": o_ok,
+                    "genuine_competing_case": g_ok,
+                    "reviewer": rev_name,
+                    "notes": rev_note,
+                }])
+                st.success(f"Saved annotation for '{pick_w}' ({sel_lbl}). Total case records in data/case_verification.csv: {total_saved}")
+
+
 # ---------- tab: discover ----------
 def tab_discover():
     st.session_state.setdefault("disc_typed", "able, ive, ion, ity")
@@ -1645,7 +2397,7 @@ def tab_audio():
                                "wordkin_speaker_results.csv", "text/csv")
 
 
-for tab, fn in zip(tabs, [tab_home, tab_lookup, tab_family, tab_compare, tab_discover, tab_audio]):
+for tab, fn in zip(tabs, [tab_home, tab_lookup, tab_family, tab_compare, tab_conservatism, tab_discover, tab_audio]):
     if getattr(tab, "open", True) is not False:
         with tab:
             safe(fn)
