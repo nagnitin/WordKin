@@ -130,7 +130,7 @@ On the configured Windows computer, open the **WordKin** folder and double-click
 | Pattern Finder | Does this pattern recur with other endings? | Select suffixes and scan for examples that preserve or shift stress. |
 | Speak & Check | How does my own reading compare? | Record a word or open a WAV file, inspect the estimated prominence and compare it with a reference. |
 
-The recording tool provides an acoustic estimate. A speaker’s variety, the recording conditions and the pronunciation being compared all matter. A mismatch is a reason to listen again, not a judgment about correct speech. External transcription sends the clip to Google only when selected. Online dictionary lookup is also optional and off by default.
+The recording tool provides an acoustic estimate. A speaker’s variety, the recording conditions and the pronunciation being compared all matter. A mismatch is a reason to listen again, not a judgment about correct speech. External transcription sends the clip to Google only when selected. Word Explorer checks the entered word online by default using English Wiktionary, Free Dictionary API and DictionaryAPI.dev. Turn off **Check live dictionaries in Word Explorer** for local results. Additional online family searches are off by default. Recordings, IPA and meanings depend on dictionary coverage. Synthesized audio and estimated stress are fallbacks.
 
 ## What the models are asking
 

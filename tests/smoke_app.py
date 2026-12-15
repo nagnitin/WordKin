@@ -84,6 +84,9 @@ class Stub:
         LOG.append(("altair_chart", ()))
         return None
 
+    def spinner(self, *a, **k):
+        return Stub()
+
     def expander(self, *a, **k):
         return Stub()
 

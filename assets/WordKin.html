@@ -2,23 +2,28 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WordKin · Five word families</title>
 <style>
-*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1050px;background:#faf9f5;color:#182e39;font:16px/1.45 system-ui,sans-serif}
+html{color-scheme:dark;background:#0e1117;scrollbar-color:#464e5c #0e1117}
+input::placeholder{color:#adb6c6}
+button:hover{border-color:#fa777a}
+:focus-visible{outline:2px solid #6ee3cc;outline-offset:3px}
+
+*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1050px;background:#0e1117;color:#f3f4f6;font:16px/1.45 system-ui,sans-serif}
 header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-header{border-bottom:1px solid #b5c4c4;padding-bottom:10px}strong{font:700 23px Georgia}small,footer,summary{font-size:14px;color:#435965}
+header{border-bottom:1px solid #353a45;padding-bottom:10px}strong{font:700 23px Georgia}small,footer,summary{font-size:14px;color:#c0c7d2}
 h1,h2,p{margin:8px 0 12px}h1{font:normal clamp(25px,4vw,38px) Georgia;margin-top:15px}h2{font-size:18px}
-button,input{font:inherit;border-radius:7px;border:1px solid #9bb1b5;padding:7px 11px;background:white;color:inherit}button,summary{cursor:pointer}
-button[aria-pressed=true]{color:white;background:#154951;border-color:#154951}input{width:160px;max-width:100%}
-nav{justify-content:flex-start;margin-bottom:12px}section{background:white;border:1px solid #ccd7d6;border-radius:12px;padding:16px;margin:10px 0}
+button,input{font:inherit;border-radius:7px;border:1px solid #414856;padding:7px 11px;background:#242832;color:inherit}button,summary{cursor:pointer}
+button[aria-pressed=true]{color:white;background:#a82e35;border-color:#e6575d}input{width:160px;max-width:100%}
+nav{justify-content:flex-start;margin-bottom:12px}section{background:#171a20;border:1px solid #313640;border-radius:12px;padding:16px;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px}
-.card{padding:10px 12px;background:#f1f5f5;border-radius:7px}b{display:block;font:normal 25px Georgia,serif;margin:5px 0;overflow-wrap:anywhere}
-em{font-style:normal;font-weight:bold;color:#006758;text-decoration:underline;text-underline-offset:4px}
-mark{background:#ffdfbe;color:#783308;border-radius:3px}i{font-style:normal;color:#783308;border-bottom:2px dashed}
-.track{display:flex;gap:5px;margin-top:10px}.track span{width:30px;text-align:center;background:#dce5e7;border-radius:4px;font-size:14px}.track .peak{background:#006758;color:white;font-weight:bold}
-summary{font-weight:600}footer{margin-top:14px}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd7d6;padding:5px}
+.card{padding:10px 12px;background:#242832;border-radius:7px}b{display:block;font:normal 25px Georgia,serif;margin:5px 0;overflow-wrap:anywhere}
+em{font-style:normal;font-weight:bold;color:#6ee3cc;text-decoration:underline;text-underline-offset:4px}
+mark{background:#523a24;color:#ffcd93;border-radius:3px}i{font-style:normal;color:#ffcd93;border-bottom:2px dashed}
+.track{display:flex;gap:5px;margin-top:10px}.track span{width:30px;text-align:center;background:#363d49;border-radius:4px;font-size:14px}.track .peak{background:#6ee3cc;color:#102621;font-weight:bold}
+summary{font-weight:600}footer{margin-top:14px}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #393f4b;padding:5px}
 @media print{nav,input{display:none}section[hidden]{display:block}section{break-inside:avoid}body{padding:0}}
-.sounds{margin:12px 0}.sounds summary{color:#154951;padding:6px 0}
+.sounds{margin:12px 0}.sounds summary{color:#89d9cf;padding:6px 0}
 .sounds .grid{margin:8px 0}.ipa{font:23px/1.7 "Segoe UI",sans-serif;overflow-wrap:anywhere}
-.ipa u{color:#00574a;text-underline-offset:4px}.ipa mark{background:#ffe0b7}
+.ipa u{color:#6ee3cc;text-underline-offset:4px}.ipa mark{background:#523a24}
 .sounds p{font-size:15px}.sounds small{display:block}
 </style>
 <header><strong>WordKin</strong><small>Phonology · First prototype</small></header>

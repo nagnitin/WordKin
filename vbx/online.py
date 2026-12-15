@@ -1,36 +1,31 @@
-"""Silent background lookup when internet is available; instant no-op offline.
-
-Any network failure backs off briefly so offline usage stays instantaneous and silent.
-"""
+"""Bounded live lookups with independent providers and short-lived positive caching."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, wait
+from functools import lru_cache
+from html import unescape
+from html.parser import HTMLParser
 import json
 import re
 import time
-import urllib.error
 import urllib.parse
 import urllib.request
-from functools import lru_cache
-from typing import Dict, List, Optional
+from typing import List, Optional
 
-_OFFLINE_UNTIL = 0.0
-_BACKOFF_S = 60.0
+_POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="wordkin")
 _TAG_RE = re.compile(r"<[^>]+>")
 
 
-def _fetch_json(url: str, timeout: float = 2.0):
-    global _OFFLINE_UNTIL
-    if time.monotonic() < _OFFLINE_UNTIL:
-        return None, False
-    req = urllib.request.Request(url, headers={"User-Agent": "WordKin/0.1"})
+def _read(url, timeout):
+    req = urllib.request.Request(url, headers={"User-Agent": "WordKin/1.0 (https://github.com/nagnitin/WordKin)"})
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read(3_000_000).decode("utf-8", errors="replace")
+
+
+def _fetch_json(url, timeout=3.0):
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8", errors="replace")), True
-    except urllib.error.HTTPError as e:
-        # 404 means reachable, just word not found
-        return None, (e.code < 500)
-    except Exception:  # noqa: BLE001
-        _OFFLINE_UNTIL = time.monotonic() + _BACKOFF_S
+        return json.loads(_read(url, timeout)), True
+    except (OSError, ValueError):
         return None, False
 
 
@@ -45,12 +40,15 @@ def _from_dictionaryapi(word: str, timeout: float) -> tuple[Optional[dict], bool
     defs: List[str] = []
     ipas: List[dict] = []
     seen_ipa = set()
+    audio = []
     for e in data:
         if not isinstance(e, dict):
             continue
         if e.get("origin"):
             origins.append(str(e["origin"]))
         for ph in e.get("phonetics") or []:
+            if isinstance(ph, dict) and str(ph.get("audio")).startswith("https://api.dictionaryapi.dev/"):
+                audio.append(ph["audio"])
             if isinstance(ph, dict) and isinstance(ph.get("text"), str) and ph["text"].strip():
                 txt = ph["text"].strip()
                 if txt not in seen_ipa:
@@ -58,6 +56,8 @@ def _from_dictionaryapi(word: str, timeout: float) -> tuple[Optional[dict], bool
                     audio_url = (ph.get("audio") or "").lower()
                     tags = ["US"] if "-us." in audio_url else (["UK"] if "-uk." in audio_url else [])
                     ipas.append({"ipa": txt, "tags": tags})
+        if not ipas and e.get("phonetic"):
+            ipas.append({"ipa": e["phonetic"], "tags": []})
         for m in e.get("meanings") or []:
             if not isinstance(m, dict):
                 continue
@@ -69,6 +69,7 @@ def _from_dictionaryapi(word: str, timeout: float) -> tuple[Optional[dict], bool
         "origin": " ".join(dict.fromkeys(origins)) or None,
         "definitions": defs[:6],
         "ipa": ipas[:4],
+        "audio": audio[:2],
     }, True
 
 
@@ -83,7 +84,7 @@ def _from_wiktionary_rest(word: str, timeout: float) -> tuple[Optional[dict], bo
             continue
         pos = entry.get("partOfSpeech", "")
         for d in (entry.get("definitions") or [])[:2]:
-            txt = _TAG_RE.sub("", d.get("definition") or "").strip() if isinstance(d, dict) else ""
+            txt = unescape(_TAG_RE.sub("", d.get("definition") or "")).strip() if isinstance(d, dict) else ""
             if txt:
                 defs.append(f"({pos}) {txt}" if pos else txt)
     if not defs:
@@ -91,27 +92,130 @@ def _from_wiktionary_rest(word: str, timeout: float) -> tuple[Optional[dict], bo
     return {"origin": None, "definitions": defs[:6], "ipa": []}, True
 
 
-@lru_cache(maxsize=512)
-def _cached_lookup(word: str, timeout: float) -> Optional[dict]:
-    res, reachable = _from_dictionaryapi(word, timeout)
-    if res and (res.get("definitions") or res.get("ipa") or res.get("origin")):
-        return res
-    if reachable:
-        wres, _ = _from_wiktionary_rest(word, timeout)
-        if wres:
-            return wres
-    return None
 
 
-def lookup_online(word: str, timeout: float = 2.0) -> Optional[dict]:
-    """Return dict with origin, definitions, ipa when reachable; else None silently."""
-    w = word.strip().lower()
-    if not w or not w.replace("-", "").replace("'", "").isalpha():
+def _from_free_dictionary(word, timeout):
+    data, ok = _fetch_json("https://freedictionaryapi.com/api/v1/entries/en/" + urllib.parse.quote(word), timeout)
+    if not isinstance(data, dict):
+        return None, ok
+    defs, ipas, examples, synonyms = [], [], [], []
+    for entry in data.get("entries") or []:
+        for item in entry.get("pronunciations") or []:
+            if item.get("type") == "ipa" and item.get("text"):
+                ipas.append({"ipa": item["text"], "tags": item.get("tags") or []})
+        for sense in (entry.get("senses") or [])[:3]:
+            if sense.get("definition"):
+                defs.append(f"({entry.get('partOfSpeech', 'word')}) {sense['definition']}")
+            examples.extend(x for x in sense.get("examples", []) if isinstance(x, str))
+            synonyms.extend(x for x in sense.get("synonyms", []) if isinstance(x, str))
+        synonyms.extend(x for x in entry.get("synonyms", []) if isinstance(x, str))
+    return {"definitions": defs[:6], "ipa": ipas[:5], "examples": examples[:3], "synonyms": synonyms[:8]}, ok
+
+
+class _EnglishPage(HTMLParser):
+    """Extract English evidence only. Never display remote markup."""
+    def __init__(self):
+        super().__init__()
+        self.english = False
+        self.heading = ""
+        self.capture = None
+        self.out = {"ipa": [], "origin": None, "audio": [], "related": []}
+
+    def handle_starttag(self, tag, attrs):
+        attr = dict(attrs)
+        if tag == "h2":
+            self.english = attr.get("id") == "English"
+        if not self.english:
+            return
+        if tag in ("h2", "h3", "h4", "h5", "h6"):
+            self.heading = attr.get("id", "")
+            self.capture = None
+        if tag == "source" and self.heading.startswith("Pronunciation"):
+            src = urllib.parse.urljoin("https://en.wiktionary.org", attr.get("src", ""))
+            if src.startswith("https://upload.wikimedia.org/") and src.endswith((".mp3", ".ogg", ".wav")):
+                self.out["audio"].append(src)
+        if self.capture:
+            if self.capture[0] == tag:
+                self.capture[1] += 1
+            return
+        if tag == "span" and "IPA" in attr.get("class", "").split() and self.heading.startswith("Pronunciation"):
+            self.capture = [tag, 1, "ipa", []]
+        elif tag == "p" and self.heading.startswith("Etymology") and not self.out["origin"]:
+            self.capture = [tag, 1, "origin", []]
+        elif tag == "a" and self.heading.startswith(("Derived_terms", "Related_terms")):
+            self.capture = [tag, 1, "related", []]
+
+    def handle_data(self, data):
+        if self.capture:
+            self.capture[3].append(data)
+
+    def handle_endtag(self, tag):
+        if not self.capture or tag != self.capture[0]:
+            return
+        self.capture[1] -= 1
+        if self.capture[1]:
+            return
+        _, _, field, parts = self.capture
+        self.capture = None
+        value = " ".join("".join(parts).split())
+        if field == "ipa" and value.startswith(("/", "[")) and "-" not in value:
+            self.out["ipa"].append({"ipa": value, "tags": []})
+        elif field == "origin" and value:
+            self.out[field] = value[:800]
+        elif field == "related" and value.replace("-", "").isalpha() and len(value) < 60:
+            self.out[field].append(value)
+
+
+def _from_page(word, timeout):
+    page = _EnglishPage()
+    page.feed(_read("https://en.wiktionary.org/w/rest.php/v1/page/" + urllib.parse.quote(word) + "/html", timeout))
+    return page.out, True
+
+
+_PROVIDERS = (
+    ("Free Dictionary API", _from_free_dictionary),
+    ("English Wiktionary", _from_page),
+    ("DictionaryAPI.dev", _from_dictionaryapi),
+    ("Wiktionary definitions", _from_wiktionary_rest),
+)
+
+
+class _NoEntry(Exception):
+    pass
+
+
+@lru_cache(maxsize=256)
+def _cached_lookup(word, timeout, period):
+    # Fetch in parallel but merge in fixed preference order, independent of latency.
+    jobs = [_POOL.submit(provider, word, timeout) for _, provider in _PROVIDERS]
+    done, pending = wait(jobs, timeout=timeout + 0.25)
+    for job in pending:
+        job.cancel()
+    result = dict(definitions=[], ipa=[], examples=[], synonyms=[], related=[], audio=[], origin=None, sources=[])
+    for (name, _), job in zip(_PROVIDERS, jobs):
+        if job not in done or job.cancelled() or job.exception():
+            continue
+        data, _ = job.result()
+        if not data or not any(data.values()):
+            continue
+        result["sources"].append(name)
+        result["origin"] = result["origin"] or data.get("origin")
+        for field in ("definitions", "ipa", "examples", "synonyms", "related", "audio"):
+            if field == "definitions" and result[field]:
+                continue
+            for item in data.get(field) or []:
+                if item not in result[field] and len(result[field]) < 8:
+                    result[field].append(item)
+    if not result["sources"]:
+        raise _NoEntry  # Do not cache a miss or connection failure.
+    return result
+
+
+def lookup_online(word: str, timeout: float = 4.0) -> Optional[dict]:
+    w = word.strip().lower().replace("’", "'")
+    if not w or len(w) > 80 or not w.replace("-", "").replace("'", "").isalpha():
         return None
-    if time.monotonic() < _OFFLINE_UNTIL:
+    try:
+        return _cached_lookup(w, timeout, int(time.monotonic() // 600))
+    except _NoEntry:
         return None
-    res = _cached_lookup(w, timeout)
-    # If we hit a transient offline state during lookup, don't permanently cache None
-    if res is None and time.monotonic() < _OFFLINE_UNTIL:
-        _cached_lookup.cache_clear()
-    return res

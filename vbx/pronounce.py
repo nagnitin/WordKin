@@ -150,7 +150,10 @@ class Pronouncer:
     def _online_ipa(self, w):
         if not self.use_online:
             return None
-        res = online.lookup_online(w)
+        return self.from_online(w, online.lookup_online(w))
+
+    @staticmethod
+    def from_online(w, res):
         if not res:
             return None
         best = None
@@ -159,7 +162,7 @@ class Pronouncer:
             if not d:
                 continue
             tags = [t.upper() for t in (item.get("tags") or [])]
-            rank = 0 if "US" in tags else (2 if "UK" in tags else 1)
+            rank = 0 if "US" in tags or "GENERAL AMERICAN" in tags else (2 if "UK" in tags else 1)
             if best is None or rank < best[0]:
                 best = (rank, Pron(w, d, "Dictionary IPA", f"{item['ipa']} {' '.join(tags)}".strip()))
         return best[1] if best else None

@@ -645,6 +645,7 @@ def build_sounds_like(
     fallback_syllables: Optional[Sequence[str]] = None,
     override_stress_idx: Optional[int] = None,
     constituent_words: Optional[Sequence[str]] = None,
+    live_ipa: Optional[Sequence[dict]] = None,
 ) -> SoundsLikeGuide:
     """Build an accurate Sounds-like pronunciation guide for any real or newly constructed word."""
     w = (word or "").strip()
@@ -661,6 +662,13 @@ def build_sounds_like(
         if hit:
             ipa_str, src = hit
             parsed = _parse_ipa_to_guide(w, ipa_str, accent_label, bcp47, src)
+            if parsed:
+                return parsed
+
+    if live_ipa and override_stress_idx is None and (lex is None or low not in lex):
+        hit = _match_wikt_ipa([{"ipa": live_ipa}], tags, allow_untagged=True)
+        if hit:
+            parsed = _parse_ipa_to_guide(w, hit[0], accent_label, bcp47, "Online dictionary IPA")
             if parsed:
                 return parsed
 

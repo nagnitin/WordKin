@@ -71,14 +71,14 @@ def _cached_tts_bundle(
 
 def _render_pronunciation_card(
     word: str, key: str, *, fallback_syllables=None,
-    override_stress_idx=None, constituent_words=None,
+    override_stress_idx=None, constituent_words=None, live_ipa=None,
 ) -> None:
     acc = st.selectbox("Pronunciation variety", pronounce_guide.ACCENT_LABELS, key=key)
     guide = pronounce_guide.build_sounds_like(
         word, acc, lex=lex, wikt=wikt, pron=pron,
         fallback_syllables=fallback_syllables,
         override_stress_idx=override_stress_idx,
-        constituent_words=constituent_words,
+        constituent_words=constituent_words, live_ipa=live_ipa,
     )
     bundle = None
     if st_components is not None:
@@ -263,7 +263,7 @@ with st.sidebar:
         if meanings.AVAILABLE:
             use_wordnet = st.checkbox("Include WordNet definitions", value=True,
                                       help="Adds extra definitions, examples, and synonyms.")
-        use_online = st.checkbox("Look up missing dictionary entries online", value=False,
+        use_online = st.checkbox("Allow online lookup of additional family words", value=False,
                                  help="Sends unknown words and candidate relatives to external dictionary services.")
         use_g2p = st.checkbox("Predict stress for unlisted words", value=True,
                               help="Estimates pronunciation when a word is outside the dictionaries.")
@@ -621,9 +621,12 @@ def tab_home():
 # ---------- tab: lookup ----------
 def tab_lookup():
     md(ui.headline("Word Explorer", "Type any word — common, rare, or newly invented — to see its rhythm, parts, and family."))
+    live = st.checkbox("Check live dictionaries in Word Explorer", value=True, key="explorer_live",
+                       help="Look up the entered word with Wiktionary, Free Dictionary API and DictionaryAPI.dev. "
+                            "Turn this off to use only local entries.")
     st.session_state.setdefault("lookup", "")
     word = st.text_input("Type a word", key="lookup", on_change=_on_lookup_change,
-                         placeholder="e.g. remediable, serendipity, unpredictable").strip().lower()
+                         placeholder="e.g. remediable, rizz, delulu").strip().lower().replace("’", "'")
     if not word:
         st.caption("Try typing words like remediable, illustrative, admiration, serendipity, or any word you invent.")
         return
@@ -639,9 +642,26 @@ def tab_lookup():
         except Exception:  # noqa: BLE001
             entries, resolved = [], []
 
-    p = pron.get(word)
+    bg_res = None
+    if live:
+        with st.spinner("Checking live dictionaries…"):
+            bg_res = online.lookup_online(word)
+    # Only the typed word goes online by default. Do not query the entire family.
+    local = Pronouncer(lex, wikt, use_g2p=use_g2p, celex=celex)
+    local.manual = pron.manual
+    p = local.get(word)
+    if not p or not p.reliable:
+        p = Pronouncer.from_online(word, bg_res) or p
     wn = meanings.wordnet_senses(word) if use_wordnet else None
-    bg_res = online.lookup_online(word) if use_online and not resolved else None
+    if live and not bg_res:
+        st.caption("No live entry returned. Showing local results and any available estimates.")
+    if bg_res:
+        st.caption("Online sources · " + " · ".join(bg_res["sources"]))
+        if bg_res["audio"]:
+            st.caption("Dictionary recording · separate from the synthesized pronunciation below")
+            clip = bg_res["audio"][0]
+            st.audio(clip, format={".mp3": "audio/mpeg", ".ogg": "audio/ogg"}.get(Path(clip).suffix, "audio/wav"))
+        st.markdown(f"[English Wiktionary entry and recording credits](https://en.wiktionary.org/wiki/{word}#English)")
 
     if not p and not entries and not bg_res and not wn:
         md(ui.note("warn", f"Could not find '{word}'", "Check the spelling."))
@@ -653,7 +673,8 @@ def tab_lookup():
     md(ui.headline(word))
     _render_pronunciation_card(
         word,
-        key="lookup_accent",
+        key="lookup_accent", live_ipa=(bg_res or {}).get("ipa"),
+        override_stress_idx=(p.digits.index(1) + 1 if p and not p.reliable and 1 in p.digits else None),
         fallback_syllables=syllables.syllabify_word(word, len(p.digits)) if p else None,
     )
     fam = families.build_family(word, lex, wikt, limit=12, mode="auto", known=pron.has, morphy=morphy, celex=celex)
@@ -671,9 +692,11 @@ def tab_lookup():
             md(ui.stress_pattern(p.digits, f"{len(p.digits)} syllables", syllables=syl_parts))
             md(ui.stress_wave_svg(p.digits, word, syllables=syl_parts))
             pron_notice(p)
-            ipas = [i for e in entries for i in e.get("ipa", [])][:3]
-            if not ipas and bg_res and bg_res.get("ipa"):
-                ipas = bg_res["ipa"][:3]
+            ipas = {}
+            for item in [i for e in entries for i in e.get("ipa", [])] + (bg_res or {}).get("ipa", []):
+                if item["ipa"] and "-" not in item["ipa"]:
+                    ipas.setdefault(item["ipa"], item)
+            ipas = list(ipas.values())[:4]
             if ipas:
                 st.caption("IPA: " + "   ".join(f"{i['ipa']} {' '.join(i['tags'])}".strip() for i in ipas))
             with st.expander("Raw pronunciation details"):
@@ -700,7 +723,9 @@ def tab_lookup():
                 on_change=_on_jump,
             )
         else:
-            md(ui.note("info", "Standalone word", "No close relatives were found in the dictionary."))
+            st.caption("No local family links found.")
+        if bg_res and bg_res["related"]:
+            st.text("Wiktionary derived and related terms · " + ", ".join(bg_res["related"]))
 
     if p and rel:
         w_bases = [model.Base(word, phonology.FEATURES[FEATURE](p.phones), "local", zf(word), rel_type="local", source="local")]
@@ -745,7 +770,7 @@ def tab_lookup():
         st.caption("Source: Wiktionary (CC BY-SA). Community-edited etymologies may be incomplete or disputed.")
     if not etym_shown and bg_res and bg_res.get("origin"):
         st.markdown("#### Where It Comes From")
-        st.write(bg_res["origin"])
+        st.text(bg_res["origin"])
 
     st.markdown("#### Meanings")
     shown = False
@@ -761,10 +786,19 @@ def tab_lookup():
             for s_ in wn:
                 ex = f" *({s_['example']})*" if s_.get("example") else ""
                 st.markdown(f"- *{s_['pos']}*: {s_['gloss']}{ex}")
-    if bg_res and bg_res.get("definitions") and not resolved:
+    local_glosses = {item["gloss"].strip().casefold() for r in resolved for item in r["items"]}
+    extra_defs = [d for d in (bg_res or {}).get("definitions", [])
+                  if d.partition(") ")[2].strip().casefold() not in local_glosses]
+    if extra_defs:
+        if resolved:
+            st.markdown("#### Online senses")
         shown = True
-        for d in bg_res["definitions"]:
+        for d in extra_defs:
             md(f'<div class="vbx-meaning-card">{ui.esc(d)}</div>')
+    if bg_res and bg_res["examples"]:
+        st.text("Usage · " + bg_res["examples"][0])
+    if bg_res and bg_res["synonyms"]:
+        st.text("Synonyms · " + ", ".join(bg_res["synonyms"]))
     if not shown:
         md(ui.note("info", "No meaning available", "No recorded meaning was found for this word."))
 
