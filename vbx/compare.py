@@ -20,6 +20,8 @@ import random
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
+
 from .discovery import Row
 from .families import stem_root
 from .model import Base, Params, markedness_breakdown, predict, prepare
@@ -284,6 +286,24 @@ def _compile_fast_eval(cases: Sequence[Case], feature: str, base: Params):
     return compiled, missing
 
 
+def _batch_likelihood(compiled):
+    """Flatten varying candidate counts once, then normalize separately per word."""
+    starts = np.cumsum([0] + [len(row[1]) for row in compiled[:-1]])
+    observed = starts + np.array([row[0] for row in compiled])
+    features = np.concatenate([np.asarray(row[1:], dtype=float) for row in compiled], axis=1)
+    lengths = np.diff(np.append(starts, features.shape[1]))
+    owner = np.repeat(np.arange(len(starts)), lengths)
+
+    def likelihood(weights):
+        scores = np.einsum("i,ij->j", weights, features)
+        scores -= np.maximum.reduceat(scores, starts)[owner]
+        exp = np.exp(scores)
+        prob = exp[observed] / np.add.reduceat(exp, starts)
+        return float(np.log(np.maximum(prob, FLOOR)).sum())
+
+    return likelihood
+
+
 def fit(cases: Sequence[Case], feature: str, model: str, base: Optional[Params] = None,
         l2: float = 1e-4, free_extra: Sequence[str] = (),
         prior: Optional[Dict[str, float]] = None, prior_reg: float = 0.0) -> Dict[str, object]:
@@ -298,6 +318,7 @@ def fit(cases: Sequence[Case], feature: str, model: str, base: Optional[Params] 
     if use_fast:
         compiled, missing = _compile_fast_eval(cases, feature, base)
         miss_ll = missing * math.log(FLOOR)
+        batch = _batch_likelihood(compiled) if len(compiled) >= 16 else None
         base_wl = base.w_local
         base_wr = base.w_remote
         base_wm = base.w_mark
@@ -332,27 +353,32 @@ def fit(cases: Sequence[Case], feature: str, model: str, base: Optional[Params] 
             wap = vec.get("w_avoid_penult", base_wap)
             whp = vec.get("w_heavy_penult", base_whp)
             tot_ll = miss_ll
-            for actual_idx, l_c, r_c, wk_c, mo_c, cx_c, rl_c, vr_c, ot_c, rv, nf, llv, npv, apv, hpv in compiled:
-                k = len(l_c)
-                if is_rel:
-                    scores = [
-                        wl * l_c[i] + ww * wk_c[i] + wmo * mo_c[i] + wcx * cx_c[i]
-                        + wrl * rl_c[i] + wv * vr_c[i] + wr * ot_c[i]
-                        - wm * rv[i] - wnf * nf[i] - wll * llv[i]
-                        - wnp * npv[i] - wap * apv[i] - whp * hpv[i]
-                        for i in range(k)
-                    ]
-                else:
-                    scores = [
-                        wl * l_c[i] + wr * r_c[i]
-                        - wm * rv[i] - wnf * nf[i] - wll * llv[i]
-                        - wnp * npv[i] - wap * apv[i] - whp * hpv[i]
-                        for i in range(k)
-                    ]
-                m = max(scores)
-                exps = [math.exp(s - m) for s in scores]
-                p_act = exps[actual_idx] / sum(exps)
-                tot_ll += math.log(p_act if p_act > FLOOR else FLOOR)
+            if batch is not None:
+                votes = ([wl, 0., ww, wmo, wcx, wrl, wv, wr] if is_rel
+                         else [wl, wr, 0., 0., 0., 0., 0., 0.])
+                tot_ll += batch(votes + [-wm, -wnf, -wll, -wnp, -wap, -whp])
+            else:
+                for actual_idx, l_c, r_c, wk_c, mo_c, cx_c, rl_c, vr_c, ot_c, rv, nf, llv, npv, apv, hpv in compiled:
+                    k = len(l_c)
+                    if is_rel:
+                        scores = [
+                            wl * l_c[i] + ww * wk_c[i] + wmo * mo_c[i] + wcx * cx_c[i]
+                            + wrl * rl_c[i] + wv * vr_c[i] + wr * ot_c[i]
+                            - wm * rv[i] - wnf * nf[i] - wll * llv[i]
+                            - wnp * npv[i] - wap * apv[i] - whp * hpv[i]
+                            for i in range(k)
+                        ]
+                    else:
+                        scores = [
+                            wl * l_c[i] + wr * r_c[i]
+                            - wm * rv[i] - wnf * nf[i] - wll * llv[i]
+                            - wnp * npv[i] - wap * apv[i] - whp * hpv[i]
+                            for i in range(k)
+                        ]
+                    m = max(scores)
+                    exps = [math.exp(s - m) for s in scores]
+                    p_act = exps[actual_idx] / sum(exps)
+                    tot_ll += math.log(p_act if p_act > FLOOR else FLOOR)
             reg_pen = sum(l2 * v * v for v in vec.values())
             if prior and prior_reg > 0.0:
                 reg_pen += sum(prior_reg * ((vec[k] - prior.get(k, 0.0)) ** 2) for k in vec)

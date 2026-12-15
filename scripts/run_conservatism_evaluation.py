@@ -67,6 +67,8 @@ def main() -> None:
         seed=args.seed,
     )
 
+    if lex.is_sample or not corpus["split_audit"]["is_clean"]:
+        raise SystemExit("Refusing to publish results from a sample dictionary or overlapping splits.")
     all_elig = corpus["all_eligible"]
     broad_dis = corpus["broad_disagreement"]
     conc_dis = corpus["concordance_disagreement"]

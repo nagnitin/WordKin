@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import sys
+from contextlib import ExitStack
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,8 +24,9 @@ class TestMeanings(unittest.TestCase):
         return db
 
     def test_multiple_meanings_with_tags(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, ExitStack() as cleanup:
             idx = wiktionary.WiktIndex(self.fixture(d))
+            cleanup.callback(idx.con.close)
             self.assertTrue(idx.has_senses)
             noun = [e for e in idx.lookup("remedy") if e["pos"] == "noun"][0]
             self.assertEqual(noun["senses"][0], "A cure.")
@@ -34,7 +36,7 @@ class TestMeanings(unittest.TestCase):
             self.assertEqual(len(idx.lookup("remedy")), 2)
 
     def test_old_index_without_senses_still_works(self):
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, ExitStack() as cleanup:
             db = Path(d) / "old.sqlite"
             con = sqlite3.connect(db)
             con.execute("""CREATE TABLE entries(key TEXT, word TEXT, pos TEXT, etymology TEXT,
@@ -43,6 +45,7 @@ class TestMeanings(unittest.TestCase):
             con.commit()
             con.close()
             idx = wiktionary.WiktIndex(db)
+            cleanup.callback(idx.con.close)
             self.assertFalse(idx.has_senses)
             self.assertEqual(idx.lookup("cat")[0]["senses"], ["A small feline."])
 

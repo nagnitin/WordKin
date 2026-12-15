@@ -1,4 +1,5 @@
 """WordKin: run with   streamlit run app.py"""
+import csv
 import hashlib
 import inspect
 import json
@@ -21,6 +22,7 @@ except Exception:  # noqa: BLE001
 from vbx import (audio, celex as celex_mod, compare, compose, config, conservatism_test, counterfactual, discovery,
                  families, freq, meanings, model, morphynet, online, phonology, pivot, pronounce_guide, syllables,
                  tts_sync, ui, verified, wiktionary)
+from vbx import phone_comparison
 from vbx.lexicon import load_lexicon
 from vbx.pronounce import Pronouncer
 
@@ -46,7 +48,9 @@ def md(html: str) -> None:
 
 
 def _render_html_widget(html: str, height: int = 235) -> None:
-    if st_components is not None and hasattr(st_components, "html"):
+    if hasattr(st, "iframe"):
+        st.iframe(html, height=height)
+    elif st_components is not None and hasattr(st_components, "html"):
         st_components.html(html, height=height, scrolling=False)
     else:
         md(html)
@@ -259,6 +263,8 @@ with st.sidebar:
         if meanings.AVAILABLE:
             use_wordnet = st.checkbox("Include WordNet definitions", value=True,
                                       help="Adds extra definitions, examples, and synonyms.")
+        use_online = st.checkbox("Look up missing dictionary entries online", value=False,
+                                 help="Sends unknown words and candidate relatives to external dictionary services.")
         use_g2p = st.checkbox("Predict stress for unlisted words", value=True,
                               help="Estimates pronunciation when a word is outside the dictionaries.")
     st.markdown("#### Datasets used & licenses")
@@ -273,7 +279,7 @@ with st.sidebar:
     st.caption("Tip: switch Light / Dark theme from the top-right menu -> Settings.")
 
 zf = freq.zipf if use_freq else (lambda w: None)
-pron = Pronouncer(lex, wikt, use_g2p=use_g2p, celex=celex, use_online=True)
+pron = Pronouncer(lex, wikt, use_g2p=use_g2p, celex=celex, use_online=use_online)
 for _w, (_n, _s) in st.session_state.get("manual_pron", {}).items():
     pron.set_manual(_w, _n, _s)
 
@@ -505,6 +511,19 @@ tabs = (
 
 # ---------- tab: home ----------
 def tab_home():
+    review = (Path(__file__).parent / "assets" / "WordKin.html").read_text(encoding="utf8")
+    if hasattr(st, 'iframe'):
+        st.iframe(review, height=620)
+    elif st_components is not None:
+        st_components.html(review, height=620, scrolling=True)
+    st.download_button("Download the offline word family comparison", review.encode("utf-8"),
+                       "WordKin.html", "text/html", key="review_download")
+    browser_path = config.DATA_DIR / "Family-browser.html"
+    if browser_path.is_file():
+        st.download_button("Download the offline dictionary browser", browser_path.read_bytes(),
+                           browser_path.name, "text/html", key="family_browser_download")
+    st.divider()
+    st.subheader("Dictionary and model experiments")
     acc_info = model.load_model_accuracies()
     sys_acc = acc_info.get("cv_accuracy")
     bmarks = acc_info.get("benchmarks") or {}
@@ -622,7 +641,7 @@ def tab_lookup():
 
     p = pron.get(word)
     wn = meanings.wordnet_senses(word) if use_wordnet else None
-    bg_res = online.lookup_online(word) if (not resolved) else None
+    bg_res = online.lookup_online(word) if use_online and not resolved else None
 
     if not p and not entries and not bg_res and not wn:
         md(ui.note("warn", f"Could not find '{word}'", "Check the spelling."))
@@ -859,7 +878,7 @@ def _render_family_prediction(
             if m is None and use_wordnet:
                 wn_s = meanings.wordnet_senses(w, limit=1)
                 m = wn_s[0]["gloss"] if wn_s else None
-            if m is None:
+            if m is None and use_online:
                 o = online.lookup_online(w)
                 m = o["definitions"][0] if o and o.get("definitions") else None
             rows.append({"Word": w, "Meaning": m or "not available"})
@@ -983,7 +1002,7 @@ def _tab_family_merge():
     comp_meaning = compose.suggest_merge_meaning(
         w1, w2, rel_kind, combined_word, wikt=wikt,
         wordnet_fn=meanings.wordnet_senses if use_wordnet else None,
-        online_fn=online.lookup_online,
+        online_fn=online.lookup_online if use_online else None,
     )
     _render_family_prediction(
         new_label=f"{w1} + {w2}", combined_word=combined_word, syl_parts=syl_parts, pred=pred,
@@ -1150,7 +1169,7 @@ def tab_family():
     comp_meaning = compose.suggest_affixed_meaning(
         prefix, base, affix, combined_word, wikt=wikt,
         wordnet_fn=meanings.wordnet_senses if use_wordnet else None,
-        online_fn=online.lookup_online,
+        online_fn=online.lookup_online if use_online else None,
     )
     _render_family_prediction(
         new_label=new_label, combined_word=combined_word, syl_parts=syl_parts, pred=pred,
@@ -1415,13 +1434,15 @@ def tab_conservatism():
     ))
 
     root_dir = config.ROOT
-    ds_json_path = root_dir / "data" / "disagreement_dataset.json"
-    ds_csv_path = root_dir / "data" / "disagreement_dataset.csv"
+    ds_json_path = config.DATA_DIR / "disagreement_dataset.json"
+    ds_csv_path = config.DATA_DIR / "disagreement_dataset.csv"
     eval_json_path = root_dir / "results" / "conservatism_evaluation.json"
     err_json_path = root_dir / "results" / "baseline_error_analysis.json"
-    tmpl_csv_path = root_dir / "data" / "linguist_annotation_template.csv"
-    rel_tmpl_csv_path = root_dir / "data" / "relationship_verification_template.csv"
+    tmpl_csv_path = config.DATA_DIR / "linguist_annotation_template.csv"
+    rel_tmpl_csv_path = config.DATA_DIR / "relationship_verification_template.csv"
 
+    if "review_notice" in st.session_state:
+        st.success(st.session_state.pop("review_notice"))
     case_store = verified.load_cases()
     rel_store = verified.load()
     cand_store = verified.load_relationship_candidates()
@@ -1532,8 +1553,11 @@ def tab_conservatism():
 
     st.divider()
 
-    live_key = ("conservatism_live", lex.source, len(case_store), len(rel_store))
+    live_key = ("conservatism_live", lex.source, case_store, rel_store)
     run_live = st.button("Re-run live split & evaluation with current annotations", type="secondary", key="run_cons_live")
+    if run_live and lex.is_sample:
+        st.warning("Install CMUdict to evaluate the models on the full dictionary.")
+        run_live = False
     if run_live:
         pbar = st.empty()
         _slot_md(pbar, ui.progress_bar(0.15, "Building global lexical-family graph...", "Scanning 8 English affixes"))
@@ -1541,7 +1565,10 @@ def tab_conservatism():
             lex, wikt=wikt, morphy=morphy, celex=celex,
             verified_rel_store=rel_store, verified_case_store=case_store, zipf_fn=freq.zipf,
         )
-        _slot_md(pbar, ui.progress_bar(0.50, "Fitting models strictly on Train...", "Zero holdout leakage"))
+        if not corpus["split_audit"]["is_clean"]:
+            st.error("Shared words or families across splits. Evaluation stopped.")
+            return
+        _slot_md(pbar, ui.progress_bar(0.50, "Fitting models strictly on Train...", "No shared words or families"))
         train_all = [ec for ec in corpus["all_eligible"] if ec.split == "train"]
         suite_all = conservatism_test.fit_model_suite(train_all, lex=lex, morphy=morphy, wikt=wikt)
         test_broad = [ec for ec in corpus["broad_disagreement"] if ec.split == "test"]
@@ -1603,8 +1630,13 @@ def tab_conservatism():
     n_elig = int((ds_data or {}).get("n_all_eligible") or (eval_data or {}).get("dataset_sizes", {}).get("all_eligible", 0))
     n_broad = int((ds_data or {}).get("n_broad_disagreement") or (eval_data or {}).get("dataset_sizes", {}).get("broad_disagreement", 0))
     n_conc = int((ds_data or {}).get("n_concordance_disagreement") or (eval_data or {}).get("dataset_sizes", {}).get("concordance_disagreement", 0))
-    records = (ds_data or {}).get("records") or []
-    ver_accepted = sum(1 for w in case_store if verified.is_case_verified(w, case_store))
+    records = [
+        dict(r, linguist_status=verified.case_status(r["target_word"], case_store),
+             linguist_verified=verified.is_case_verified(r["target_word"], case_store))
+        for r in (ds_data or {}).get("records", [])
+    ]
+    ver_accepted = sum(verified.is_case_verified(w, case_store)
+                       for w in {r["target_word"] for r in records})
     ver_fam_cnt = len(verified.verified_family_ids(records, case_store, cand_store))
     split_audit = (ds_data or eval_data or {}).get("split_audit", {})
     n_fams = sum((split_audit.get("family_counts") or {}).values()) if split_audit else 0
@@ -1638,7 +1670,7 @@ def tab_conservatism():
                     st.markdown("**Remote Relative Links by Source**")
                     st.dataframe(pd.DataFrame({"Source": rs_counts.index, "Links": rs_counts.values}), hide_index=True)
             with ev_col3:
-                st_counts = pd.Series([verified.status_label(r.get("linguist_status", "unreviewed")) for r in records]).value_counts()
+                st_counts = pd.Series([verified.status_label(verified.case_status(r["target_word"], case_store)) for r in records]).value_counts()
                 st.markdown("**Linguist Verification Status**")
                 st.dataframe(pd.DataFrame({"Status": st_counts.index, "Cases": st_counts.values}), hide_index=True)
 
@@ -1870,10 +1902,25 @@ def tab_conservatism():
                 key="dl_tmpl_csv",
             )
 
-    rel_upload = st.file_uploader("Import Reviewed Candidate Relationships (CSV)", type=["csv"], key="rel_csv_up")
-    if rel_upload is not None:
-        imported_n = verified.import_relationship_csv(rel_upload.getvalue())
-        st.success(f"Imported and saved candidate-relationship annotations ({imported_n} total rows in data/relationship_verification.csv).")
+    st.caption("Imports merge completed decisions. Blank or unreviewed rows leave existing reviews intact. "
+               "Rerun the evaluation to update its verified subsets.")
+    for name, label, importer, store_path in [
+        ("case", "Case annotations", verified.import_case_csv, verified.CASE_PATH),
+        ("rel", "Candidate relationships", verified.import_relationship_csv, verified.RELATION_CANDIDATE_PATH),
+    ]:
+        upload = st.file_uploader(f"{label} (CSV)", type=["csv"], key=f"{name}_csv_up")
+        if upload is not None and st.button(f"Import {label.lower()}", key=f"{name}_import"):
+            try:
+                total = importer(upload.getvalue())
+            except (ValueError, csv.Error, OSError) as exc:
+                st.error(f"Could not import {label.lower()}. {exc}")
+            else:
+                st.session_state["review_notice"] = f"{label} saved. {total} reviews on file."
+                st.session_state.pop("cons_live_payload", None)
+                st.rerun()
+        if store_path.is_file():
+            st.download_button(f"Download saved {label.lower()}", store_path.read_bytes(),
+                               store_path.name, "text/csv", key=f"{name}_saved_csv")
 
     # --- Case-level Inspector & Linguist Verification Form ---
     st.divider()
@@ -1895,7 +1942,8 @@ def tab_conservatism():
         r for r in records
         if (split_f == "All" or r.get("split") == split_f)
         and (expl_f == "All" or r.get("explanation_class") == expl_f)
-        and (not search_q or search_q in r.get("target_word", "").lower())
+        and (not search_q or any(search_q in word.lower() for word in
+                                 [r["target_word"], r["immediate_base"], *r["remote_relatives"]]))
     ]
 
     rec = None
@@ -1905,7 +1953,7 @@ def tab_conservatism():
 
     if filtered:
         st.caption(f"Showing {len(filtered)} matching disagreement cases (adaptive live analysis also available for any typed word).")
-        opts = [r["target_word"] for r in filtered[:400]]
+        opts = [r["target_word"] for r in filtered]
         live_opt = f"[Live adaptive] {search_q}"
         if clean_q and exact_in_filtered is None:
             opts = opts + [live_opt]
@@ -1972,6 +2020,13 @@ def tab_conservatism():
 
     if rec is not None:
         pick_w = rec["target_word"]
+        if not is_live_adaptive:
+            sources = list(dict.fromkeys([rec["immediate_base"], *rec["remote_relatives"]]))
+            source = st.selectbox("Compare pronunciation with", sources, key=f"phone_source_{pick_w}")
+            pair = phone_comparison.comparison_html(lex, source, pick_w)
+            if pair:
+                md(f"<style>{phone_comparison.STYLE}</style>{pair}")
+                st.caption(phone_comparison.LEGEND)
         interp = conservatism_test.interpret_case(rec)
         md(ui.verdict(
             f"{rec['target_word']} (-{rec['affix'] or 'none'}, {rec['split']} split): {interp['explanation_class']}",
@@ -2066,7 +2121,7 @@ def tab_conservatism():
                 g_ok = st.selectbox("Genuinely illustrates competing explanations?", chk_opts,
                                     index=chk_opts.index(prev.get("genuine_competing_case", "")) if prev.get("genuine_competing_case", "") in chk_opts else 0,
                                     key=f"lv_gen_ok_{insp_key_sfx}")
-            st_opts = ["Unreviewed", "Accepted", "Rejected", "Uncertain", "Needs further investigation"]
+            st_opts = list(verified.STATUS_LABELS.values())
             cur_lbl = verified.status_label(prev.get("status", "unreviewed"))
             sel_lbl = st.radio("Annotation status", st_opts,
                                index=st_opts.index(cur_lbl) if cur_lbl in st_opts else 0,
@@ -2086,10 +2141,13 @@ def tab_conservatism():
                     "property_extracted_ok": p_ok,
                     "observed_pron_reliable": o_ok,
                     "genuine_competing_case": g_ok,
+                    "remote_verdicts": prev.get("remote_verdicts", ""),
                     "reviewer": rev_name,
                     "notes": rev_note,
                 }])
-                st.success(f"Saved annotation for '{pick_w}' ({sel_lbl}). Total case records in data/case_verification.csv: {total_saved}")
+                st.session_state["review_notice"] = f"Saved {pick_w} ({sel_lbl}). {total_saved} case reviews on file."
+                st.session_state.pop("cons_live_payload", None)
+                st.rerun()
 
 
 # ---------- tab: discover ----------

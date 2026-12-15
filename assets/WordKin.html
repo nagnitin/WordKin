@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordKin · Five word families</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:20px;max-width:1050px;background:#faf9f5;color:#182e39;font:16px/1.45 system-ui,sans-serif}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid #b5c4c4;padding-bottom:10px}strong{font:700 23px Georgia}small,footer,summary{font-size:14px;color:#435965}
+h1,h2,p{margin:8px 0 12px}h1{font:normal clamp(25px,4vw,38px) Georgia;margin-top:15px}h2{font-size:18px}
+button,input{font:inherit;border-radius:7px;border:1px solid #9bb1b5;padding:7px 11px;background:white;color:inherit}button,summary{cursor:pointer}
+button[aria-pressed=true]{color:white;background:#154951;border-color:#154951}input{width:160px;max-width:100%}
+nav{justify-content:flex-start;margin-bottom:12px}section{background:white;border:1px solid #ccd7d6;border-radius:12px;padding:16px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px}
+.card{padding:10px 12px;background:#f1f5f5;border-radius:7px}b{display:block;font:normal 25px Georgia,serif;margin:5px 0;overflow-wrap:anywhere}
+em{font-style:normal;font-weight:bold;color:#006758;text-decoration:underline;text-underline-offset:4px}
+mark{background:#ffdfbe;color:#783308;border-radius:3px}i{font-style:normal;color:#783308;border-bottom:2px dashed}
+.track{display:flex;gap:5px;margin-top:10px}.track span{width:30px;text-align:center;background:#dce5e7;border-radius:4px;font-size:14px}.track .peak{background:#006758;color:white;font-weight:bold}
+summary{font-weight:600}footer{margin-top:14px}table{width:100%;border-collapse:collapse}td,th{text-align:left;border-bottom:1px solid #ccd7d6;padding:5px}
+@media print{nav,input{display:none}section[hidden]{display:block}section{break-inside:avoid}body{padding:0}}
+.sounds{margin:12px 0}.sounds summary{color:#154951;padding:6px 0}
+.sounds .grid{margin:8px 0}.ipa{font:23px/1.7 "Segoe UI",sans-serif;overflow-wrap:anywhere}
+.ipa u{color:#00574a;text-underline-offset:4px}.ipa mark{background:#ffe0b7}
+.sounds p{font-size:15px}.sounds small{display:block}
+</style>
+<header><strong>WordKin</strong><small>Phonology · First prototype</small></header>
+<h1>Which part of a word survives affixation?</h1>
+<nav aria-label="Filter by example"><button aria-pressed="true">All five</button><button aria-pressed="false">-able</button><button aria-pressed="false">-oid</button><button aria-pressed="false">Syllabic l</button><input type="search" aria-label="Search all families" placeholder="Find a word"></nav>
+<div class="line"><small id="key">Each box counts one syllable from the left. <em>Underlining</em> and filled boxes mark main stress. A grave accent marks weaker stress.</small><small id="count" role="status"></small></div>
+<main>
+<section data-group="1" id="remedy">
+<h2>Remedy · Stress moves to the second syllable</h2>
+<div class="grid">
+<div class="card"><small>Verb</small><b>r<em>é</em>medy</b><div data-pattern="100"></div></div>
+<div class="card"><small>Related adjective</small><b>rem<em>é</em>dial</b><div data-pattern="0100"></div></div>
+<div class="card"><small>Most frequent response</small><b>rem<em>é</em>di-able</b><div data-pattern="01000"></div></div>
+</div>
+<details class="sounds"><summary>Compare the sounds · IPA</summary>
+<small>Underlined sounds recur across the forms. Shading highlights the contrast. ˈ marks main stress and ˌ marks weaker stress.</small>
+<div class="grid">
+<div class="card"><small>remedy · Dictionary</small><div class="ipa">/ˈ<u>ɹ</u><mark>ɛ</mark><u>m</u><mark>ə</mark><u>di</u>/</div></div>
+<div class="card"><small>remedial · Dictionary</small><div class="ipa">/<u>ɹ</u><mark>ɪ</mark>ˈ<u>m</u><mark>i</mark><u>di</u>əl/</div></div>
+<div class="card"><small>remediable · Dictionary</small><div class="ipa">/<u>ɹ</u><mark>ə</mark>ˈ<u>m</u><mark>i</mark><u>di</u>əbəl/</div></div>
+</div>
+<p>The consonants /ɹ m d/ and the vowel after /d/ persist. The stressed /ɛ/ of remedy loses stress and changes quality. The vowel after /m/ becomes stressed /i/ in both adjectives. Their first vowels differ in these dictionary entries.</p><small>Dictionary forms are selected English Wiktionary entries via Kaikki, with syllable dots omitted. See the source note below.</small></details>
+<p>The verb supplies the meaning of the new adjective. The adjective’s stress matches <em>remédial</em>, shortening the run of unstressed syllables after the main stress. Steriade calls this a split base.</p>
+<details><summary>20 of 24 responses shifted to syllable 2 · See variants</summary>
+<p>3 rémedi-able, 20 remédi-able, 1 rèmedí-able. The survey allowed multiple responses per speaker.</p></details>
+<footer>D. Steriade, <cite>Lexical conservatism</cite>, pp. 1–2 and 15, example (14).</footer>
+</section>
+<section data-group="1" id="parody">
+<h2>Parody · Stress stays on the first syllable</h2>
+<div class="grid">
+<div class="card"><small>Verb</small><b>p<em>á</em>rody</b><div data-pattern="100"></div></div>
+<div class="card"><small>Most frequent response</small><b>p<em>á</em>rodi-able</b><div data-pattern="10000"></div></div>
+<div class="card"><small>Unchosen in this survey</small><b>par<em>ó</em>di-able</b><div data-pattern="01000"></div></div>
+</div>
+<details class="sounds"><summary>Compare the sounds · IPA</summary>
+<small>Underlined sounds recur across the forms. Shading highlights the contrast. ˈ marks main stress and ˌ marks weaker stress.</small>
+<div class="grid">
+<div class="card"><small>parody · Dictionary</small><div class="ipa">/ˈ<u>pæɹədi</u>/</div></div>
+<div class="card"><small>párodi-able · Illustration only</small><div class="ipa">/ˈ<u>pæɹədi</u><mark>əbəl</mark>/</div></div>
+</div>
+<p>Read the base and then add /əbəl/. In this illustration, both the vowel sequence and the position of main stress stay the same. The survey reports stress choices and does not establish that every speaker kept every vowel.</p><small>Dictionary forms are selected English Wiktionary entries via Kaikki, with syllable dots omitted. WordKin combines a dictionary stem and suffix to illustrate the reported stress. This is a proposed reading, not a recorded token. See the source note below.</small></details>
+<p>The same suffix creates the same rhythmic pressure. The analysis assumes that speakers lack a familiar counterpart to <em>remédial</em> in this family. Steriade also discusses speakers familiar with <em>paródic</em> who accept the shift.</p>
+<details><summary>21 of 22 responses kept syllable 1 · See variants</summary><p>21 párodi-able, 0 paródi-able, 1 pàrodí-able. These are response counts, not model predictions.</p></details>
+<footer>D. Steriade, <cite>Lexical conservatism</cite>, pp. 14–16, examples (14) and (16).</footer>
+</section>
+<section data-group="2" id="gelatin">
+<h2>Gelatin · A related stem resolves a lapse</h2>
+<div class="grid">
+<div class="card"><small>Local base · 100</small><b>g<em>é</em>latin</b><div data-pattern="100"></div></div>
+<div class="card"><small>Related form · 0100</small><b>gel<em>á</em>tin-ous</b><div data-pattern="0100"></div></div>
+<div class="card"><small>Derivative · 0103</small><b>gel<em>á</em>tin-òid</b><div data-pattern="0103"></div></div>
+</div>
+<details class="sounds"><summary>Compare the sounds · IPA</summary>
+<small>Underlined sounds recur across the forms. Shading highlights the contrast. ˈ marks main stress and ˌ marks weaker stress.</small>
+<div class="grid">
+<div class="card"><small>gelatin · Dictionary</small><div class="ipa">/ˈ<u>d͡ʒ</u><mark>ɛ</mark><u>l</u><mark>ə</mark><u>tɪn</u>/</div></div>
+<div class="card"><small>gelatinous · Dictionary</small><div class="ipa">/<u>d͡ʒ</u><mark>ə</mark>ˈ<u>l</u><mark>æ</mark><u>tɪn</u>əs/</div></div>
+<div class="card"><small>gelátin-òid · Illustration only</small><div class="ipa">/<u>d͡ʒ</u><mark>ə</mark>ˈ<u>l</u><mark>æ</mark><u>tɪn</u>ˌɔɪd/</div></div>
+</div>
+<p>Compare the first two vowels in gelatin and gelatinous. The stress shifts onto the vowel after /l/. The illustration uses the stem of gelatinous with the ending /ɔɪd/. The paper’s claim concerns the rhythm.</p><small>Dictionary forms are selected English Wiktionary entries via Kaikki, with syllable dots omitted. WordKin combines a dictionary stem and suffix to illustrate the reported stress. This is a proposed reading, not a recorded token. See the source note below.</small></details>
+<p>Keeping initial stress would leave two weak syllables together before -òid. The stress of gelátin-ous avoids this lapse. The two adjectives share a stem without either containing the other.</p>
+<footer>D. Steriade, <cite>The pseudo-cycle and lexical conservatism</cite> (2025), pp. 6–7, (2b). Source codes use 1 for main stress, 3 for weaker stress and 0 for unstressed syllables.</footer>
+</section>
+<section data-group="2" id="paraffin">
+<h2>Paraffin · Moving stress would create a clash</h2>
+<div class="grid">
+<div class="card"><small>Local base · 100</small><b>p<em>á</em>raffin</b><div data-pattern="100"></div></div>
+<div class="card"><small>Related form · 3010</small><b>pàraff<em>í</em>n-ic</b><div data-pattern="3010"></div></div>
+<div class="card"><small>Derivative · 1003</small><b>p<em>á</em>raffin-òid</b><div data-pattern="1003"></div></div>
+</div>
+<details class="sounds"><summary>Compare the sounds · IPA</summary>
+<small>Underlined sounds recur across the forms. Shading highlights the contrast. ˈ marks main stress and ˌ marks weaker stress.</small>
+<div class="grid">
+<div class="card"><small>paraffin · Dictionary</small><div class="ipa">/ˈ<u>pɛɹəfɪn</u>/</div></div>
+<div class="card"><small>páraffin-òid · Illustration only</small><div class="ipa">/ˈ<u>pɛɹəfɪn</u>ˌ<mark>ɔɪd</mark>/</div></div>
+</div>
+<p>Here the illustrated stem keeps its first stress. The ending adds a weaker beat. Compare this with the rejected stress pattern in the main explanation. A stress on the final stem syllable would sit directly beside the stress on the ending.</p><small>Dictionary forms are selected English Wiktionary entries via Kaikki, with syllable dots omitted. WordKin combines a dictionary stem and suffix to illustrate the reported stress. This is a proposed reading, not a recorded token. See the source note below.</small></details>
+<p>Copying the stress of pàraffín-ic would put two stressed syllables next to each other in *pàraffín-òid. In Steriade’s analysis, avoiding this clash takes priority over removing the lapse. The asterisk marks a rejected candidate.</p>
+<footer>D. Steriade, <cite>The pseudo-cycle and lexical conservatism</cite> (2025), pp. 6–7, (2a).</footer>
+</section>
+<section data-group="3" id="puzzle">
+<h2>Puzzle · The l keeps its own syllable</h2>
+<div class="grid">
+<div class="card"><small>Puzzle · Base</small><b>[<em>pʌzl̩</em>]</b></div>
+<div class="card"><small>Puzzling · Preserved syllabic l</small><b>[<em>pʌzl̩</em><mark>ɪŋ</mark>]</b></div>
+<div class="card"><small>Phonotactic expectation</small><b>[<em>pʌz</em><i>l</i><mark>ɪŋ</mark>]</b></div>
+</div>
+<p>The small stroke below [l̩] means it forms a syllable. In the paper’s example, the <em>shared sounds</em> include this syllabic [l̩] even before the <mark>added ending</mark>. The comparison form has a <i>non-syllabic l</i>. This illustrates ordinary cyclic identity.</p>
+<footer>D. Steriade, <cite>The pseudo-cycle and lexical conservatism</cite> (2025), pp. 5–6, §2.1. Brackets show the paper’s phonetic transcriptions.</footer>
+</section></main>
+<footer><strong>Sound sources</strong><p>English Wiktionary contributors via Kaikki, CC BY-SA 4.0. Entries are named on each card. The suffix entries are -able and -oid. We use one pronunciation per word, omit the non-syllabic diacritic in /ɔɪd/ and add highlighting. Some entries represent different varieties. These comparisons do not reconstruct the pronunciations of survey participants. The puzzle panel follows the paper directly.</p></footer>
+<footer>Review question · Do the comparisons make it clear when the derivative follows its immediate base and when it resembles another relative? The stress panels separate published patterns from optional IPA comparisons. Syllable boxes are our reading of the examples. The explanations summarize the proposed analyses and await linguistic review.</footer>
+<script>
+const buttons=[...document.querySelectorAll('button')], query=document.querySelector('input'), panels=[...document.querySelectorAll('section')];
+for(const el of document.querySelectorAll('[data-pattern]')){
+ el.className='track';
+ el.setAttribute('aria-label','Main stress on syllable '+(el.dataset.pattern.indexOf('1')+1));
+ Array.from(el.dataset.pattern,(v,j)=>{let box=document.createElement('span');box.textContent=j+1;if(v==='1')box.className='peak';el.append(box)});
+}
+const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f-]/g,'').toLowerCase().trim();
+function filter(k){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(k===j)));
+ let n=0;
+ for(const p of panels){
+ const match=[p.querySelector('h2'),...p.querySelectorAll('b,.card small,details:not(.sounds) p')].some(e=>clean(e.textContent).includes(clean(query.value)));
+ p.hidden=!(match&&(!k||+p.dataset.group===k));
+ if(!p.hidden)n++;
+ }
+ document.getElementById('count').textContent=n?n+' of 5':'No matches. Try “remedy”.';
+ document.getElementById('key').hidden=!panels.some(p=>!p.hidden&&p.dataset.group!=='3');
+}
+function jump(){
+ const target=document.getElementById(location.hash.slice(1));
+ if(!panels.includes(target))return;
+ query.value=''; filter(0);target.scrollIntoView?.();
+}
+window.addEventListener('hashchange',jump);
+buttons.forEach((b,k)=>b.onclick=()=>{query.value='';filter(k)});
+query.oninput=()=>filter(0);filter(0);jump();
+</script></html>

@@ -1,6 +1,7 @@
 import json
 import math
 import sys
+from contextlib import ExitStack
 import tempfile
 import unittest
 from pathlib import Path
@@ -118,13 +119,14 @@ class TestWiktionary(unittest.TestCase):
             {"word": "-able", "lang_code": "en", "pos": "suffix", "senses": [{"glosses": ["capable of"]}]},
             {"word": "chat", "lang_code": "fr", "pos": "noun"},
         ]
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, ExitStack() as cleanup:
             src, db = Path(d) / "k.jsonl", Path(d) / "w.sqlite"
             src.write_text("\n".join(json.dumps(x) for x in fixture) + "\nNOT JSON\n", encoding="utf-8")
             stats = wiktionary.build_index(src, db)
             self.assertEqual(stats["kept"], 2)
             self.assertEqual(stats["bad"], 1)
             idx = wiktionary.WiktIndex(db)
+            cleanup.callback(idx.con.close)
             e = idx.lookup("Testable")[0]
             info = wiktionary.parse_etymology(e)
             self.assertEqual([p["text"] for p in info["parts"]], ["test", "-able"])

@@ -148,7 +148,7 @@ def build_index(jsonl_path: Path, db_path: Path, lang_code: str = "en",
 class WiktIndex:
     def __init__(self, db_path: Path):
         self.db_path = Path(db_path)
-        self.con = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True, check_same_thread=False)
+        self.con = sqlite3.connect(f"{self.db_path.resolve().as_uri()}?mode=ro", uri=True, check_same_thread=False)
         cols = {r[1] for r in self.con.execute("PRAGMA table_info(entries)")}
         self.has_senses, self.has_detail, self.has_ipa = "senses" in cols, "detail" in cols, "ipa" in cols
         self.has_etym_meta = "etym_num" in cols and "etym_links" in cols

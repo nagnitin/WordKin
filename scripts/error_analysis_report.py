@@ -35,6 +35,7 @@ def analyze_suffix(affix: str, lex, wikt, morphy, celex, vstore: dict) -> dict:
     )
     row_by_deriv = {r.derivative: r for r in rows}
 
+    cases = compare.merge_cross_suffix_families(cases)
     res = compare.compare_all(cases, FEATURE, include_rel_model=True)
     rrow = _row_by(res["rows"], compare.ALL_MODELS["voting_rel"])
     vrow = _row_by(res["rows"], compare.MODELS["voting"])
@@ -107,7 +108,7 @@ def analyze_suffix(affix: str, lex, wikt, morphy, celex, vstore: dict) -> dict:
             })
 
     diff_acc = compare.paired_difference(voting_hits, local_hits, groups)
-    paired_ll = next((p for p in res["paired"] if p["a"] == compare.MODELS["voting"] and p["b"] == compare.MODELS["local_only"]), {})
+    paired_ll = next((p for p in res["paired"] if p["a"] == compare.ALL_MODELS["voting_rel"] and p["b"] == compare.MODELS["local_only"]), {})
 
     cm_nested: Dict[int, Dict[int, int]] = {}
     for (act, pr), cnt in sorted(cm.items()):
@@ -184,7 +185,8 @@ def main() -> None:
                 seen.add(c.derivative)
                 pooled_cases.append(c)
 
-    # Pooled paired accuracy CI (reproduces 1,977 dataset)
+    # Bootstrap with the same family components used for the pooled folds.
+    pooled_cases = compare.merge_cross_suffix_families(pooled_cases)
     pooled_res = compare.compare_all(pooled_cases, FEATURE, include_rel_model=True)
     poof = pooled_res["oof_by_case"]
     p_vh, p_lh, p_gr = [], [], []

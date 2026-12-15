@@ -1,6 +1,6 @@
 """Download the CMU Pronouncing Dictionary (small). Optionally the Wiktionary file (huge).
 
-    python scripts/download_data.py              # CMU only
+    python scripts/download_data.py              # CMU and MorphyNet
     python scripts/download_data.py --wiktionary # also Kaikki English JSONL (several GB)
 
 Kaikki has changed how it distributes data and may mark the old per-language file as deprecated.
@@ -9,6 +9,8 @@ https://kaikki.org/dictionary/rawdata.html and save it in data/ (a .gz file is f
 it directly and keeps only English entries). The full raw file is very large and takes a long time to index.
 """
 import argparse
+import hashlib
+import json
 import sys
 import urllib.request
 from pathlib import Path
@@ -42,10 +44,19 @@ def fetch(url: str, dest: Path, min_bytes: int) -> bool:
         print(f"  FAILED: {e}\n  Download it manually from {url} and save as {dest}")
         tmp.unlink(missing_ok=True)
         return False
-    if tmp.stat().st_size < min_bytes:
-        print(f"  File looks too small ({tmp.stat().st_size} bytes); discarded.")
+    if tmp.stat().st_size < min_bytes or (total and done != total):
+        print(f"  File size check failed ({tmp.stat().st_size} bytes); discarded.")
         tmp.unlink(missing_ok=True)
         return False
+    manifest = Path(__file__).resolve().parents[1] / "docs" / "corpus-sha256.json"
+    expected = json.loads(manifest.read_bytes()).get(dest.name) if manifest.is_file() else None
+    if expected:
+        digest = hashlib.sha256()
+        with tmp.open("rb") as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            print(f"  WARNING: {dest.name} differs from the documented corpus. Results may change.")
     tmp.replace(dest)
     print(f"  Saved to {dest}")
     return True
@@ -54,10 +65,14 @@ def fetch(url: str, dest: Path, min_bytes: int) -> bool:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--wiktionary", action="store_true")
+    ap.add_argument("--compressed", action="store_true", help="Download the smaller gzip Wiktionary archive")
     args = ap.parse_args()
     ok = fetch(CMU_URL, config.CMU_PATH, 1_000_000)
     ok = fetch(MORPHYNET_URL, config.MORPHYNET_PATH, 1_000_000) and ok
-    if args.wiktionary:
+    if args.compressed:
+        ok = fetch(WIKT_URL + ".gz", config.WIKT_JSONL.with_suffix(".jsonl.gz"), 100_000_000) and ok
+        print("Next: python scripts/build_wikt_index.py data/kaikki-english.jsonl.gz")
+    elif args.wiktionary:
         ok = fetch(WIKT_URL, config.WIKT_JSONL, 100_000_000) and ok
         print("Next: python scripts/build_wikt_index.py")
     sys.exit(0 if ok else 1)

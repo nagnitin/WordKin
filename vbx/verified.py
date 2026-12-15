@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import datetime as _dt
 import io
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
@@ -143,11 +144,24 @@ def apply(base: str, relatives, store) -> Tuple[list, list]:
     return kept, [r for r in relatives if r not in kept]
 
 
+def _write_reviews(path, fields, rows):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="", delete=False)
+    try:
+        with tmp:
+            writer = csv.DictWriter(tmp, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        Path(tmp.name).replace(path)
+    finally:
+        Path(tmp.name).unlink(missing_ok=True)
+
+
 def load_cases(path: Path = CASE_PATH) -> Dict[str, dict]:
     """Load case-level linguist annotations keyed by lowercase target_word."""
     out: Dict[str, dict] = {}
     try:
-        with open(path, newline="", encoding="utf-8") as f:
+        with open(path, newline="", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 w = (r.get("target_word") or "").strip().lower()
                 if not w:
@@ -158,8 +172,6 @@ def load_cases(path: Path = CASE_PATH) -> Dict[str, dict]:
                 out[w] = row
     except FileNotFoundError:
         pass
-    except Exception:  # noqa: BLE001
-        return {}
     return out
 
 
@@ -199,12 +211,7 @@ def save_cases(entries: Iterable[dict], path: Path = CASE_PATH) -> int:
             store.pop(w, None)
         else:
             store[w] = row
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CASE_FIELDS)
-        w.writeheader()
-        for r in store.values():
-            w.writerow({k: r.get(k, "") for k in CASE_FIELDS})
+    _write_reviews(path, CASE_FIELDS, store.values())
     return len(store)
 
 
@@ -212,7 +219,7 @@ def load_relationship_candidates(path: Path = RELATION_CANDIDATE_PATH) -> Dict[T
     """Load candidate-relationship linguist reviews keyed by (derived_word, remote_relative)."""
     out: Dict[Tuple[str, str], dict] = {}
     try:
-        with open(path, newline="", encoding="utf-8") as f:
+        with open(path, newline="", encoding="utf-8-sig") as f:
             for r in csv.DictReader(f):
                 dw = (r.get("derived_word") or "").strip().lower()
                 rr = (r.get("remote_relative") or "").strip().lower()
@@ -225,8 +232,6 @@ def load_relationship_candidates(path: Path = RELATION_CANDIDATE_PATH) -> Dict[T
                 out[(dw, rr)] = row
     except FileNotFoundError:
         pass
-    except Exception:  # noqa: BLE001
-        return {}
     return out
 
 
@@ -247,24 +252,46 @@ def save_relationship_candidates(entries: Iterable[dict], path: Path = RELATION_
             store.pop((dw, rr), None)
         else:
             store[(dw, rr)] = row
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=RELATION_CANDIDATE_FIELDS)
-        w.writeheader()
-        for r in store.values():
-            w.writerow({k: r.get(k, "") for k in RELATION_CANDIDATE_FIELDS})
+    _write_reviews(path, RELATION_CANDIDATE_FIELDS, store.values())
     return len(store)
 
 
-def import_relationship_csv(csv_data: Union[str, bytes], path: Path = RELATION_CANDIDATE_PATH) -> int:
-    """Parse an uploaded or exported CSV of candidate-relationship annotations and merge into store."""
-    text = csv_data.decode("utf-8", errors="replace") if isinstance(csv_data, (bytes, bytearray)) else str(csv_data)
-    reader = csv.DictReader(io.StringIO(text))
-    entries = []
+def _review_rows(csv_data, keys, decision):
+    """Validate the entire file before changing any reviews. Skip untouched template rows."""
+    text = csv_data.decode("utf-8-sig") if isinstance(csv_data, (bytes, bytearray)) else csv_data.lstrip("\ufeff")
+    reader = csv.DictReader(io.StringIO(text, newline=""), strict=True)
+    headers = reader.fieldnames or []
+    if len(set(headers)) != len(headers) or not set((*keys, decision)).issubset(headers):
+        raise ValueError("Expected unique CSV columns including " + ", ".join((*keys, decision)))
+    seen, rows = set(), []
     for row in reader:
-        if (row.get("derived_word") or "").strip() and (row.get("remote_relative") or "").strip():
-            entries.append(row)
-    return save_relationship_candidates(entries, path=path)
+        if None in row or None in row.values():
+            raise ValueError(f"Wrong column count at line {reader.line_num}")
+        key = tuple(row[k].strip().lower() for k in keys)
+        status = row[decision].strip().lower()
+        if status in ("", "unreviewed"):
+            continue
+        if status not in _LABEL_TO_STATUS or not all(key) or key in seen:
+            raise ValueError(f"Invalid decision, missing word or duplicate review at line {reader.line_num}")
+        if decision == "status":
+            for field in CASE_CHECK_FIELDS:
+                row[field] = row.get(field, "").strip().lower()
+                if row[field] not in ("", "yes", "no", "uncertain"):
+                    raise ValueError(f"Invalid {field} at line {reader.line_num}")
+        seen.add(key)
+        rows.append(row)
+    if not rows:
+        raise ValueError("No completed decisions found. Unreviewed rows are skipped.")
+    return rows
+
+
+def import_case_csv(csv_data: Union[str, bytes], path: Path = CASE_PATH) -> int:
+    return save_cases(_review_rows(csv_data, ("target_word",), "status"), path)
+
+
+def import_relationship_csv(csv_data: Union[str, bytes], path: Path = RELATION_CANDIDATE_PATH) -> int:
+    rows = _review_rows(csv_data, ("derived_word", "remote_relative"), "reviewer_decision")
+    return save_relationship_candidates(rows, path)
 
 
 def export_relationship_template(

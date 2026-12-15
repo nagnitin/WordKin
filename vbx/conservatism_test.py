@@ -183,19 +183,24 @@ def split_family_disjoint(
 def verify_disjoint_splits(enriched: Sequence[EnrichedCase]) -> Dict[str, object]:
     """Verify zero family_id and zero surface-word overlap across train/val/test."""
     by_split_fam: Dict[str, Set[str]] = defaultdict(set)
-    by_split_deriv: Dict[str, Set[str]] = defaultdict(set)
+    by_split_words: Dict[str, Set[str]] = defaultdict(set)
     for ec in enriched:
         by_split_fam[ec.split].add(ec.family_id)
-        by_split_deriv[ec.split].add(ec.case.derivative.lower())
+        if ec.split not in {"train", "val", "test"}:
+            raise ValueError(f"Unexpected split {ec.split!r}")
+        # Audit the graph independently of the assigned family labels.
+        words = [ec.case.derivative, ec.row.base, *(b.word for b in ec.case.bases)]
+        words.extend(r[0] if isinstance(r, (tuple, list)) else r for r in ec.row.remote)
+        by_split_words[ec.split].update(w.lower() for w in words if w)
     f_leak = (
         (by_split_fam["train"] & by_split_fam["val"])
         | (by_split_fam["train"] & by_split_fam["test"])
         | (by_split_fam["val"] & by_split_fam["test"])
     )
     w_leak = (
-        (by_split_deriv["train"] & by_split_deriv["val"])
-        | (by_split_deriv["train"] & by_split_deriv["test"])
-        | (by_split_deriv["val"] & by_split_deriv["test"])
+        (by_split_words["train"] & by_split_words["val"])
+        | (by_split_words["train"] & by_split_words["test"])
+        | (by_split_words["val"] & by_split_words["test"])
     )
     return {
         "family_counts": {k: len(v) for k, v in sorted(by_split_fam.items())},

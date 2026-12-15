@@ -239,22 +239,26 @@ def _run_cohort_benchmark(pooled_cases, label: str, model_key: str = "voting_rel
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--update-compose", action="store_true", help="Only update prefix stats & compound fit in existing JSON")
+    ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
 
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     lex = lexicon.load_lexicon()
+    if lex.is_sample:
+        raise SystemExit("Fit requires a full pronunciation dictionary.")
     wikt = wiktionary.WiktIndex.open_if_exists(config.WIKT_DB)
     morphy = morphynet.MorphyNet.open_if_exists(config.MORPHYNET_PATH)
     celex = celex_mod.CelexIndex.open_if_exists(config.CELEX_DIR)
     print(f"Lexicon: {len(lex):,} words ({lex.source}); wikt={bool(wikt)}; morphy={bool(morphy)}; celex={bool(celex)}", flush=True)
 
     prefixes_out, comp_rec = fit_prefixes_and_compounds(lex, wikt)
-    if args.update_compose and OUT.exists():
-        payload = json.loads(OUT.read_text(encoding="utf-8"))
+    if args.update_compose and args.out.exists():
+        payload = json.loads(args.out.read_text(encoding="utf-8"))
         payload["generated_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         payload["prefixes"] = prefixes_out
         payload["compound"] = comp_rec
-        OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        print(f"Updated {OUT} with prefixes + compound calibration", flush=True)
+        args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"Updated {args.out} with prefixes + compound calibration", flush=True)
         return
 
     by_affix = {}
@@ -381,8 +385,8 @@ def main() -> None:
         "prefixes": prefixes_out,
         "compound": comp_rec,
     }
-    OUT.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    print(f"Wrote {OUT}")
+    args.out.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    print(f"Wrote {args.out}")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import json
 import math
 import random
 import sys
+from contextlib import ExitStack
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,13 +22,13 @@ class TestAuditFixes(unittest.TestCase):
 
     def test_markedness_only_can_pick_unvoted_syllable(self):
         # relatives only vote for syllable 1; with a strong preference against it, syllable 2 can win
+        original = model.MARKEDNESS["stress_from_left"]
         model.register_markedness("stress_from_left", lambda c, n, p: 1.0 if c == 1 else 0.0)
         try:
             pr = model.predict([Base("a", 1, "local")], 4, "stress_from_left", Params(0.0, 0.0, 2.0))
             self.assertNotEqual(pr.top, 1)
         finally:
-            model.register_markedness("stress_from_left",
-                                      lambda c, n, p: 1.0 if (n - c) >= p.lapse else 0.0)
+            model.register_markedness("stress_from_left", original)
 
     def test_base_candidates_cover_audit_cases(self):
         self.assertIn("able", discovery.base_candidates("ability", "ity"))
@@ -76,10 +77,11 @@ class TestPronouncer(unittest.TestCase):
 
     def test_sources_and_provenance(self):
         lex = lexicon.sample_lexicon()
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, ExitStack() as cleanup:
             w = self._wikt(d, [{"word": "weakable", "lang_code": "en", "pos": "adj",
                                 "sounds": [{"ipa": "/ˈwiːkəbl̩/", "tags": ["UK"]},
                                            {"ipa": "/ˈwikəbl̩/", "tags": ["US"]}]}])
+            cleanup.callback(w.con.close)
             pr = pronounce.Pronouncer(lex, w, use_g2p=False)
             self.assertEqual(pr.get("predict").source, "CMU")
             p = pr.get("weakable")
@@ -208,11 +210,12 @@ class TestMeaningsFormOf(unittest.TestCase):
                  "senses": [{"glosses": ["To state what will happen."], "examples": [{"text": "She predicted rain."}],
                              "synonyms": [{"word": "forecast"}]}],
                  "sounds": [{"ipa": "/pɹɪˈdɪkt/", "tags": ["US"]}]}]
-        with tempfile.TemporaryDirectory() as d:
+        with tempfile.TemporaryDirectory() as d, ExitStack() as cleanup:
             src, db = Path(d) / "k.jsonl", Path(d) / "w.sqlite"
             src.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
             wiktionary.build_index(src, db)
             w = wiktionary.WiktIndex(db)
+            cleanup.callback(w.con.close)
             self.assertTrue(w.has_detail and w.has_ipa)
             r = wiktionary.resolve_meanings(w, "predicted")[0]
             item = r["items"][0]

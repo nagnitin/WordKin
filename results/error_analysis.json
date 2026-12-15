@@ -1,0 +1,2332 @@
+{
+  "verified_store": {
+    "path": "C:\\Users\\nitin\\OneDrive\\Desktop\\WordKin\\data\\verified_relations.csv",
+    "total_entries": 0,
+    "by_status": {},
+    "verified_only_disagreement_cases": 0
+  },
+  "pooled": {
+    "n": 1604,
+    "n_families": 781,
+    "voting_acc": 0.9021,
+    "local_acc": 0.8946,
+    "delta_correct_cases": 12,
+    "diff_acc_mean": 0.0075,
+    "diff_acc_ci": [
+      -0.0006,
+      0.0152
+    ],
+    "diff_acc_clear": false
+  },
+  "per_suffix": [
+    {
+      "affix": "able",
+      "n_raw_rows": 390,
+      "n": 187,
+      "n_families": 140,
+      "rel_acc": 0.9358,
+      "voting_acc": 0.9358,
+      "voting_ci": [
+        0.8977,
+        0.9683
+      ],
+      "local_acc": 0.9358,
+      "local_ci": [
+        0.8977,
+        0.9683
+      ],
+      "marked_acc": 0.6898,
+      "copy_acc": 0.9358,
+      "diff_acc_mean": 0.0,
+      "diff_acc_ci": [
+        0.0,
+        0.0
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.0052,
+      "diff_ll_ci": [
+        -0.0133,
+        0.0016
+      ],
+      "pred_local_correct": 175,
+      "pred_remote_correct": 0,
+      "pred_markedness_correct": 0,
+      "total_incorrect": 12,
+      "neither_matches": 5,
+      "neither_correct": 0,
+      "conflicting_remotes": 176,
+      "conflicting_remotes_correct": 165,
+      "confusion_matrix": {
+        "1": {
+          "1": 61,
+          "2": 4
+        },
+        "2": {
+          "1": 2,
+          "2": 96
+        },
+        "3": {
+          "1": 3,
+          "2": 1,
+          "3": 17
+        },
+        "4": {
+          "2": 2,
+          "4": 1
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "admirable",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "admire(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "admiration",
+              3,
+              "wiktionary"
+            ],
+            [
+              "admirer",
+              2,
+              "wiktionary"
+            ],
+            [
+              "admirably",
+              1,
+              "morphynet"
+            ],
+            [
+              "admiring",
+              2,
+              "morphynet"
+            ],
+            [
+              "admiringly",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "exportable",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 4,
+          "base": "export(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "reexport",
+              1,
+              "wiktionary"
+            ],
+            [
+              "exporter",
+              2,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "extricable",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 4,
+          "base": "extricate(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "extrication",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "non-negotiable",
+          "actual": 3,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 5,
+          "base": "negotiable(2)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "nonnegotiable",
+              2,
+              "wiktionary"
+            ],
+            [
+              "negotiate",
+              2,
+              "morphynet"
+            ],
+            [
+              "negotiator",
+              2,
+              "morphynet"
+            ],
+            [
+              "renegotiate",
+              3,
+              "morphynet"
+            ],
+            [
+              "negotiation",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "preferable",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "prefer(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "preference",
+              1,
+              "morphynet"
+            ],
+            [
+              "preferred",
+              2,
+              "morphynet"
+            ],
+            [
+              "preferential",
+              3,
+              "morphynet"
+            ],
+            [
+              "preferably",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "quantifiable",
+          "actual": 3,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 5,
+          "base": "quantify(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "quantity",
+              1,
+              "morphynet"
+            ],
+            [
+              "quantification",
+              4,
+              "morphynet"
+            ],
+            [
+              "quantitative",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "realizable",
+          "actual": 3,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 5,
+          "base": "realize(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "realization",
+              1,
+              "wiktionary"
+            ],
+            [
+              "realized",
+              1,
+              "wiktionary"
+            ],
+            [
+              "realizing",
+              1,
+              "wiktionary"
+            ],
+            [
+              "unrealized",
+              2,
+              "wiktionary"
+            ],
+            [
+              "real",
+              1,
+              "morphynet"
+            ],
+            [
+              "reality",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "recognizable",
+          "actual": 3,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 5,
+          "base": "recognize(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "misrecognize",
+              1,
+              "wiktionary"
+            ],
+            [
+              "recognizably",
+              1,
+              "wiktionary"
+            ],
+            [
+              "recognizance",
+              2,
+              "wiktionary"
+            ],
+            [
+              "unrecognizable",
+              3,
+              "wiktionary"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ive",
+      "n_raw_rows": 306,
+      "n": 151,
+      "n_families": 124,
+      "rel_acc": 0.8013,
+      "voting_acc": 0.8079,
+      "voting_ci": [
+        0.7442,
+        0.8675
+      ],
+      "local_acc": 0.7881,
+      "local_ci": [
+        0.7222,
+        0.8542
+      ],
+      "marked_acc": 0.6225,
+      "copy_acc": 0.7815,
+      "diff_acc_mean": 0.0132,
+      "diff_acc_ci": [
+        -0.028,
+        0.0544
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.0185,
+      "diff_ll_ci": [
+        -0.0926,
+        0.0545
+      ],
+      "pred_local_correct": 112,
+      "pred_remote_correct": 9,
+      "pred_markedness_correct": 0,
+      "total_incorrect": 30,
+      "neither_matches": 10,
+      "neither_correct": 0,
+      "conflicting_remotes": 133,
+      "conflicting_remotes_correct": 108,
+      "confusion_matrix": {
+        "1": {
+          "1": 21,
+          "2": 6,
+          "3": 1,
+          "4": 1
+        },
+        "2": {
+          "1": 12,
+          "2": 77,
+          "3": 3
+        },
+        "3": {
+          "1": 2,
+          "2": 2,
+          "3": 17,
+          "4": 1
+        },
+        "4": {
+          "2": 1,
+          "3": 1,
+          "4": 6
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "abusive",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "abuse(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "use",
+              1,
+              "morphynet"
+            ],
+            [
+              "abuser",
+              2,
+              "morphynet"
+            ],
+            [
+              "disabuse",
+              2,
+              "morphynet"
+            ],
+            [
+              "user",
+              1,
+              "morphynet"
+            ],
+            [
+              "useless",
+              1,
+              "morphynet"
+            ],
+            [
+              "used",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "acquisitive",
+          "actual": 2,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "acquisition(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "acquire",
+              2,
+              "morphynet"
+            ],
+            [
+              "acquirer",
+              2,
+              "morphynet"
+            ],
+            [
+              "reacquire",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "alternative",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 4,
+          "base": "alternate(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "alternately",
+              1,
+              "wiktionary"
+            ],
+            [
+              "alternator",
+              1,
+              "wiktionary"
+            ],
+            [
+              "alternation",
+              1,
+              "morphynet"
+            ],
+            [
+              "alternating",
+              1,
+              "morphynet"
+            ],
+            [
+              "alternatively",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "argumentative",
+          "actual": 3,
+          "voting_pred": 4,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "argumentation(4)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "argument",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "constitutive",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 4,
+          "base": "constitute(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "reconstitute",
+              1,
+              "wiktionary"
+            ],
+            [
+              "constitution",
+              3,
+              "morphynet"
+            ],
+            [
+              "constitutionist",
+              3,
+              "morphynet"
+            ],
+            [
+              "constitutional",
+              3,
+              "morphynet"
+            ],
+            [
+              "constitutionally",
+              3,
+              "morphynet"
+            ],
+            [
+              "unconstitutionally",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "contemplative",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 4,
+          "base": "contemplate(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "contemplation",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "counterproductive",
+          "actual": 1,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 5,
+          "base": "productive(4)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "product",
+              3,
+              "morphynet"
+            ],
+            [
+              "productivity",
+              5,
+              "morphynet"
+            ],
+            [
+              "unproductive",
+              4,
+              "morphynet"
+            ],
+            [
+              "productively",
+              4,
+              "morphynet"
+            ],
+            [
+              "nonproductive",
+              4,
+              "morphynet"
+            ],
+            [
+              "byproduct",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "definitive",
+          "actual": 2,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "definition(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "daffynition",
+              3,
+              "wiktionary"
+            ],
+            [
+              "redefinition",
+              3,
+              "wiktionary"
+            ],
+            [
+              "define",
+              2,
+              "morphynet"
+            ],
+            [
+              "definite",
+              1,
+              "morphynet"
+            ],
+            [
+              "redefine",
+              3,
+              "morphynet"
+            ],
+            [
+              "definable",
+              2,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ion",
+      "n_raw_rows": 1181,
+      "n": 409,
+      "n_families": 291,
+      "rel_acc": 0.9291,
+      "voting_acc": 0.9291,
+      "voting_ci": [
+        0.9037,
+        0.952
+      ],
+      "local_acc": 0.9291,
+      "local_ci": [
+        0.9037,
+        0.952
+      ],
+      "marked_acc": 0.9291,
+      "copy_acc": 0.3032,
+      "diff_acc_mean": 0.0,
+      "diff_acc_ci": [
+        0.0,
+        0.0
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.001,
+      "diff_ll_ci": [
+        -0.0135,
+        0.009
+      ],
+      "pred_local_correct": 106,
+      "pred_remote_correct": 103,
+      "pred_markedness_correct": 171,
+      "total_incorrect": 29,
+      "neither_matches": 174,
+      "neither_correct": 171,
+      "conflicting_remotes": 356,
+      "conflicting_remotes_correct": 333,
+      "confusion_matrix": {
+        "1": {
+          "1": 5,
+          "2": 2,
+          "3": 5,
+          "4": 5,
+          "5": 4
+        },
+        "2": {
+          "2": 63,
+          "3": 4,
+          "4": 4,
+          "5": 2
+        },
+        "3": {
+          "3": 139,
+          "5": 2,
+          "6": 1
+        },
+        "4": {
+          "4": 121
+        },
+        "5": {
+          "5": 47
+        },
+        "6": {
+          "6": 5
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "alternation",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "alternate(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "alternately",
+              1,
+              "wiktionary"
+            ],
+            [
+              "alternator",
+              1,
+              "wiktionary"
+            ],
+            [
+              "alternating",
+              1,
+              "morphynet"
+            ],
+            [
+              "alternative",
+              2,
+              "morphynet"
+            ],
+            [
+              "alternatively",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "anion",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "an(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "another",
+              2,
+              "wiktionary"
+            ],
+            [
+              "as",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "brutalization",
+          "actual": 1,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 5,
+          "base": "brutalize(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "brutal",
+              1,
+              "morphynet"
+            ],
+            [
+              "brutality",
+              2,
+              "morphynet"
+            ],
+            [
+              "brutally",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "coarticulation",
+          "actual": 3,
+          "voting_pred": 5,
+          "local_pred": 5,
+          "n_syl": 6,
+          "base": "articulation(5)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "articulate",
+              3,
+              "morphynet"
+            ],
+            [
+              "articulatory",
+              3,
+              "morphynet"
+            ],
+            [
+              "inarticulate",
+              4,
+              "morphynet"
+            ],
+            [
+              "coarticulate",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "conceptualization",
+          "actual": 2,
+          "voting_pred": 5,
+          "local_pred": 5,
+          "n_syl": 6,
+          "base": "conceptual(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "conceptualize",
+              2,
+              "wiktionary"
+            ],
+            [
+              "conceptually",
+              2,
+              "wiktionary"
+            ],
+            [
+              "concept",
+              1,
+              "morphynet"
+            ],
+            [
+              "conception",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "dislocation",
+          "actual": 2,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "dislocate(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "locate",
+              1,
+              "morphynet"
+            ],
+            [
+              "locator",
+              1,
+              "morphynet"
+            ],
+            [
+              "location",
+              2,
+              "morphynet"
+            ],
+            [
+              "relocate",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "disputation",
+          "actual": 2,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "dispute(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "indisputably",
+              2,
+              "wiktionary"
+            ],
+            [
+              "disputable",
+              2,
+              "morphynet"
+            ],
+            [
+              "indisputable",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "formalization",
+          "actual": 1,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 5,
+          "base": "formal(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "formalism",
+              1,
+              "wiktionary"
+            ],
+            [
+              "formalist",
+              1,
+              "wiktionary"
+            ],
+            [
+              "formality",
+              2,
+              "wiktionary"
+            ],
+            [
+              "formalize",
+              1,
+              "wiktionary"
+            ],
+            [
+              "formally",
+              1,
+              "wiktionary"
+            ],
+            [
+              "informal",
+              1,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ity",
+      "n_raw_rows": 423,
+      "n": 182,
+      "n_families": 142,
+      "rel_acc": 0.9615,
+      "voting_acc": 0.9615,
+      "voting_ci": [
+        0.9306,
+        0.9883
+      ],
+      "local_acc": 0.967,
+      "local_ci": [
+        0.9389,
+        0.9891
+      ],
+      "marked_acc": 0.967,
+      "copy_acc": 0.1593,
+      "diff_acc_mean": -0.0055,
+      "diff_acc_ci": [
+        -0.0175,
+        0.0
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.0345,
+      "diff_ll_ci": [
+        -0.1172,
+        0.0054
+      ],
+      "pred_local_correct": 24,
+      "pred_remote_correct": 69,
+      "pred_markedness_correct": 82,
+      "total_incorrect": 7,
+      "neither_matches": 83,
+      "neither_correct": 82,
+      "conflicting_remotes": 168,
+      "conflicting_remotes_correct": 161,
+      "confusion_matrix": {
+        "1": {
+          "1": 6,
+          "3": 2,
+          "4": 2
+        },
+        "2": {
+          "1": 1,
+          "2": 54,
+          "4": 1
+        },
+        "3": {
+          "3": 54,
+          "5": 1
+        },
+        "4": {
+          "4": 47
+        },
+        "5": {
+          "5": 12
+        },
+        "6": {
+          "6": 1
+        },
+        "7": {
+          "7": 1
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "accountability",
+          "actual": 2,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 6,
+          "base": "accountable(2)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "unaccountable",
+              2,
+              "wiktionary"
+            ],
+            [
+              "account",
+              2,
+              "morphynet"
+            ],
+            [
+              "unaccountably",
+              3,
+              "morphynet"
+            ],
+            [
+              "accountancy",
+              2,
+              "morphynet"
+            ],
+            [
+              "accountant",
+              2,
+              "morphynet"
+            ],
+            [
+              "accounting",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "hypersensitivity",
+          "actual": 3,
+          "voting_pred": 5,
+          "local_pred": 5,
+          "n_syl": 7,
+          "base": "hypersensitive(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "sensitive",
+              1,
+              "morphynet"
+            ],
+            [
+              "sensitivity",
+              3,
+              "morphynet"
+            ],
+            [
+              "insensitive",
+              2,
+              "morphynet"
+            ],
+            [
+              "sensitiveness",
+              1,
+              "morphynet"
+            ],
+            [
+              "sensitize",
+              1,
+              "morphynet"
+            ],
+            [
+              "sensitively",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "longevity",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "long(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "linger",
+              1,
+              "wiktionary"
+            ],
+            [
+              "lombard",
+              1,
+              "wiktionary"
+            ],
+            [
+              "longbow",
+              1,
+              "wiktionary"
+            ],
+            [
+              "long-distance",
+              2,
+              "wiktionary"
+            ],
+            [
+              "longfellow",
+              1,
+              "wiktionary"
+            ],
+            [
+              "longhair",
+              1,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "overcapacity",
+          "actual": 1,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 6,
+          "base": "over(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "handover",
+              1,
+              "wiktionary"
+            ],
+            [
+              "hangover",
+              1,
+              "wiktionary"
+            ],
+            [
+              "holdover",
+              1,
+              "wiktionary"
+            ],
+            [
+              "layover",
+              1,
+              "wiktionary"
+            ],
+            [
+              "leftover",
+              1,
+              "wiktionary"
+            ],
+            [
+              "make-over",
+              1,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "scalability",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "scale(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "full-scale",
+              2,
+              "wiktionary"
+            ],
+            [
+              "large-scale",
+              1,
+              "wiktionary"
+            ],
+            [
+              "upscale",
+              1,
+              "wiktionary"
+            ],
+            [
+              "downscale",
+              1,
+              "wiktionary"
+            ],
+            [
+              "scalable",
+              1,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "singularity",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "singular(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "singularization",
+              5,
+              "wiktionary"
+            ],
+            [
+              "singularly",
+              1,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "supermajority",
+          "actual": 1,
+          "voting_pred": 4,
+          "local_pred": 4,
+          "n_syl": 6,
+          "base": "majority(4)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "majoritarian",
+              6,
+              "wiktionary"
+            ],
+            [
+              "major",
+              3,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "al",
+      "n_raw_rows": 916,
+      "n": 344,
+      "n_families": 253,
+      "rel_acc": 0.875,
+      "voting_acc": 0.8808,
+      "voting_ci": [
+        0.8438,
+        0.9176
+      ],
+      "local_acc": 0.843,
+      "local_ci": [
+        0.7994,
+        0.8836
+      ],
+      "marked_acc": 0.8023,
+      "copy_acc": 0.5785,
+      "diff_acc_mean": 0.032,
+      "diff_acc_ci": [
+        0.0057,
+        0.0616
+      ],
+      "diff_acc_clear": true,
+      "diff_ll_mean": -0.0244,
+      "diff_ll_ci": [
+        -0.0559,
+        0.0033
+      ],
+      "pred_local_correct": 192,
+      "pred_remote_correct": 85,
+      "pred_markedness_correct": 24,
+      "total_incorrect": 43,
+      "neither_matches": 40,
+      "neither_correct": 24,
+      "conflicting_remotes": 272,
+      "conflicting_remotes_correct": 240,
+      "confusion_matrix": {
+        "1": {
+          "1": 61,
+          "2": 2,
+          "3": 6,
+          "4": 1
+        },
+        "2": {
+          "1": 9,
+          "2": 93,
+          "3": 6,
+          "4": 1
+        },
+        "3": {
+          "2": 12,
+          "3": 115,
+          "5": 1
+        },
+        "4": {
+          "3": 5,
+          "4": 26
+        },
+        "5": {
+          "5": 5
+        },
+        "6": {
+          "6": 1
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "admiral",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "admire(2)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "admirable",
+              1,
+              "wiktionary"
+            ],
+            [
+              "admiration",
+              3,
+              "wiktionary"
+            ],
+            [
+              "admirer",
+              2,
+              "wiktionary"
+            ],
+            [
+              "admirably",
+              1,
+              "morphynet"
+            ],
+            [
+              "admiring",
+              2,
+              "morphynet"
+            ],
+            [
+              "admiringly",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "bidirectional",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "directional(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "direction",
+              3,
+              "morphynet"
+            ],
+            [
+              "redirection",
+              4,
+              "morphynet"
+            ],
+            [
+              "directionless",
+              3,
+              "morphynet"
+            ],
+            [
+              "directive",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "circumstantial",
+          "actual": 3,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "circumstance(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "circumstantially",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "collateral",
+          "actual": 2,
+          "voting_pred": 3,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "lateral(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "bilateral",
+              1,
+              "wiktionary"
+            ],
+            [
+              "laterally",
+              1,
+              "wiktionary"
+            ],
+            [
+              "multilateral",
+              1,
+              "wiktionary"
+            ],
+            [
+              "plurilateral",
+              3,
+              "wiktionary"
+            ],
+            [
+              "trilateral",
+              1,
+              "wiktionary"
+            ],
+            [
+              "unilateral",
+              3,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "commercial",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "commerce(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "e-commerce",
+              1,
+              "morphynet"
+            ],
+            [
+              "commercialize",
+              2,
+              "morphynet"
+            ],
+            [
+              "commercially",
+              2,
+              "morphynet"
+            ],
+            [
+              "commercialism",
+              2,
+              "morphynet"
+            ],
+            [
+              "noncommercial",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "congenial",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "genial(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "geniality",
+              3,
+              "wiktionary"
+            ],
+            [
+              "congeniality",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "consequential",
+          "actual": 3,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "consequent(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "consequently",
+              1,
+              "wiktionary"
+            ],
+            [
+              "sequent",
+              1,
+              "morphynet"
+            ],
+            [
+              "consequence",
+              1,
+              "morphynet"
+            ],
+            [
+              "subsequent",
+              1,
+              "morphynet"
+            ],
+            [
+              "inconsequential",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "counterproposal",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "proposal(4)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "propose",
+              4,
+              "morphynet"
+            ],
+            [
+              "proposition",
+              5,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ment",
+      "n_raw_rows": 257,
+      "n": 114,
+      "n_families": 87,
+      "rel_acc": 0.9561,
+      "voting_acc": 0.9561,
+      "voting_ci": [
+        0.9083,
+        0.9915
+      ],
+      "local_acc": 0.9561,
+      "local_ci": [
+        0.9083,
+        0.9915
+      ],
+      "marked_acc": 0.6404,
+      "copy_acc": 0.9561,
+      "diff_acc_mean": 0.0,
+      "diff_acc_ci": [
+        0.0,
+        0.0
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.013,
+      "diff_ll_ci": [
+        -0.0516,
+        0.0095
+      ],
+      "pred_local_correct": 109,
+      "pred_remote_correct": 0,
+      "pred_markedness_correct": 0,
+      "total_incorrect": 5,
+      "neither_matches": 1,
+      "neither_correct": 0,
+      "conflicting_remotes": 93,
+      "conflicting_remotes_correct": 88,
+      "confusion_matrix": {
+        "1": {
+          "1": 19,
+          "2": 3,
+          "3": 1
+        },
+        "2": {
+          "1": 1,
+          "2": 81
+        },
+        "3": {
+          "3": 7
+        },
+        "4": {
+          "4": 2
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "bemusement",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "bemuse(2)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "muse",
+              1,
+              "morphynet"
+            ],
+            [
+              "bemused",
+              2,
+              "morphynet"
+            ],
+            [
+              "music",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "compliment",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "comply(2)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "compliance",
+              2,
+              "wiktionary"
+            ],
+            [
+              "compliant",
+              2,
+              "wiktionary"
+            ],
+            [
+              "complying",
+              2,
+              "morphynet"
+            ],
+            [
+              "noncompliance",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "copayment",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "payment(2)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "overpayment",
+              1,
+              "wiktionary"
+            ],
+            [
+              "prepayment",
+              2,
+              "wiktionary"
+            ],
+            [
+              "repayment",
+              2,
+              "wiktionary"
+            ],
+            [
+              "underpayment",
+              1,
+              "wiktionary"
+            ],
+            [
+              "pay",
+              2,
+              "morphynet"
+            ],
+            [
+              "overpay",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "internment",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "intern(1)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "internee",
+              3,
+              "wiktionary"
+            ],
+            [
+              "internship",
+              1,
+              "wiktionary"
+            ],
+            [
+              "internal",
+              2,
+              "morphynet"
+            ],
+            [
+              "internalize",
+              2,
+              "morphynet"
+            ],
+            [
+              "internally",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "underpayment",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 4,
+          "base": "underpay(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "pay",
+              1,
+              "morphynet"
+            ],
+            [
+              "payment",
+              1,
+              "morphynet"
+            ],
+            [
+              "overpay",
+              1,
+              "morphynet"
+            ],
+            [
+              "payer",
+              1,
+              "morphynet"
+            ],
+            [
+              "payee",
+              2,
+              "morphynet"
+            ],
+            [
+              "paying",
+              1,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ize",
+      "n_raw_rows": 228,
+      "n": 148,
+      "n_families": 134,
+      "rel_acc": 0.9459,
+      "voting_acc": 0.9527,
+      "voting_ci": [
+        0.9177,
+        0.9859
+      ],
+      "local_acc": 0.9392,
+      "local_ci": [
+        0.8993,
+        0.973
+      ],
+      "marked_acc": 0.7365,
+      "copy_acc": 0.9324,
+      "diff_acc_mean": 0.0068,
+      "diff_acc_ci": [
+        0.0,
+        0.0213
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": 0.0092,
+      "diff_ll_ci": [
+        -0.0291,
+        0.0436
+      ],
+      "pred_local_correct": 136,
+      "pred_remote_correct": 3,
+      "pred_markedness_correct": 1,
+      "total_incorrect": 8,
+      "neither_matches": 2,
+      "neither_correct": 1,
+      "conflicting_remotes": 136,
+      "conflicting_remotes_correct": 128,
+      "confusion_matrix": {
+        "1": {
+          "1": 94,
+          "3": 3
+        },
+        "2": {
+          "1": 2,
+          "2": 39
+        },
+        "3": {
+          "1": 1,
+          "2": 1,
+          "3": 7
+        },
+        "5": {
+          "2": 1
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "baptize",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 2,
+          "base": "baptism(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "baptismal",
+              2,
+              "wiktionary"
+            ],
+            [
+              "baptist",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "idealize",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "ideal(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "idea",
+              2,
+              "morphynet"
+            ],
+            [
+              "ideally",
+              2,
+              "morphynet"
+            ],
+            [
+              "idealism",
+              2,
+              "morphynet"
+            ],
+            [
+              "idealist",
+              2,
+              "morphynet"
+            ],
+            [
+              "ideology",
+              3,
+              "morphynet"
+            ],
+            [
+              "idealistic",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "mechanize",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 3,
+          "base": "mechanistic(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "mechanism",
+              1,
+              "morphynet"
+            ],
+            [
+              "mechanization",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "overemphasize",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "emphasize(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "emphasis",
+              3,
+              "morphynet"
+            ],
+            [
+              "reemphasize",
+              3,
+              "morphynet"
+            ],
+            [
+              "emphasized",
+              3,
+              "morphynet"
+            ],
+            [
+              "emphatic",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "propagandize",
+          "actual": 3,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "propaganda(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "agitprop",
+              1,
+              "wiktionary"
+            ],
+            [
+              "propagandist",
+              3,
+              "wiktionary"
+            ],
+            [
+              "propagandistic",
+              4,
+              "wiktionary"
+            ]
+          ]
+        },
+        {
+          "word": "sensationalize",
+          "actual": 5,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 5,
+          "base": "sensational(2)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "sensationalism",
+              2,
+              "wiktionary"
+            ],
+            [
+              "sensationalist",
+              2,
+              "wiktionary"
+            ],
+            [
+              "sensationalistic",
+              5,
+              "wiktionary"
+            ],
+            [
+              "sensation",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "undercapitalize",
+          "actual": 3,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 6,
+          "base": "under(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "underling",
+              1,
+              "morphynet"
+            ],
+            [
+              "underly",
+              3,
+              "morphynet"
+            ],
+            [
+              "underlying",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "underutilize",
+          "actual": 1,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "utilize(3)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "utilization",
+              4,
+              "morphynet"
+            ],
+            [
+              "underutilized",
+              1,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "affix": "ous",
+      "n_raw_rows": 234,
+      "n": 69,
+      "n_families": 65,
+      "rel_acc": 0.6957,
+      "voting_acc": 0.6667,
+      "voting_ci": [
+        0.5479,
+        0.7846
+      ],
+      "local_acc": 0.6957,
+      "local_ci": [
+        0.5797,
+        0.806
+      ],
+      "marked_acc": 0.6087,
+      "copy_acc": 0.5652,
+      "diff_acc_mean": 0.0,
+      "diff_acc_ci": [
+        -0.1014,
+        0.1
+      ],
+      "diff_acc_clear": false,
+      "diff_ll_mean": -0.1056,
+      "diff_ll_ci": [
+        -0.3054,
+        0.0549
+      ],
+      "pred_local_correct": 35,
+      "pred_remote_correct": 13,
+      "pred_markedness_correct": 0,
+      "total_incorrect": 21,
+      "neither_matches": 7,
+      "neither_correct": 0,
+      "conflicting_remotes": 47,
+      "conflicting_remotes_correct": 34,
+      "confusion_matrix": {
+        "1": {
+          "1": 20,
+          "2": 3,
+          "3": 1
+        },
+        "2": {
+          "1": 10,
+          "2": 23,
+          "3": 1
+        },
+        "3": {
+          "1": 1,
+          "2": 4,
+          "3": 5
+        },
+        "4": {
+          "3": 1
+        }
+      },
+      "sample_errors": [
+        {
+          "word": "advantageous",
+          "actual": 3,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "advantage(2)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "vantage",
+              1,
+              "morphynet"
+            ],
+            [
+              "disadvantage",
+              2,
+              "morphynet"
+            ],
+            [
+              "disadvantageous",
+              3,
+              "morphynet"
+            ],
+            [
+              "disadvantaged",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "asynchronous",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 4,
+          "base": "synchronous(2)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "synchronicity",
+              4,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "auspicious",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "auspice(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "inauspicious",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "disadvantageous",
+          "actual": 4,
+          "voting_pred": 3,
+          "local_pred": 3,
+          "n_syl": 5,
+          "base": "disadvantage(3)",
+          "base_evidence": "wiktionary-text",
+          "remotes": [
+            [
+              "advantage",
+              2,
+              "morphynet"
+            ],
+            [
+              "disadvantaged",
+              3,
+              "morphynet"
+            ],
+            [
+              "advantageous",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "fallacious",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "fallacy(1)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "fallaciously",
+              2,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "flirtatious",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "flirtation(2)",
+          "base_evidence": "morphynet",
+          "remotes": [
+            [
+              "flirt",
+              1,
+              "morphynet"
+            ],
+            [
+              "flirting",
+              1,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "hazardous",
+          "actual": 1,
+          "voting_pred": 2,
+          "local_pred": 2,
+          "n_syl": 3,
+          "base": "hazard(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "haphazard",
+              2,
+              "wiktionary"
+            ],
+            [
+              "biohazard",
+              3,
+              "morphynet"
+            ]
+          ]
+        },
+        {
+          "word": "hellacious",
+          "actual": 2,
+          "voting_pred": 1,
+          "local_pred": 1,
+          "n_syl": 3,
+          "base": "hell(1)",
+          "base_evidence": "wiktionary-affix",
+          "remotes": [
+            [
+              "hellfire",
+              1,
+              "wiktionary"
+            ],
+            [
+              "hellish",
+              1,
+              "wiktionary"
+            ],
+            [
+              "hellman",
+              1,
+              "wiktionary"
+            ],
+            [
+              "hellraiser",
+              1,
+              "wiktionary"
+            ],
+            [
+              "hellaciously",
+              2,
+              "morphynet"
+            ],
+            [
+              "hellaciousness",
+              2,
+              "morphynet"
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

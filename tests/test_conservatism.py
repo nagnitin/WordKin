@@ -480,5 +480,44 @@ class TestAdaptiveAnyWordAndSuiteSerialization(unittest.TestCase):
         self.assertNotEqual(ra["observed_value"], rb["observed_value"])
 
 
+
+class TestReviewImports(unittest.TestCase):
+    def test_case_template_roundtrip_and_preservation(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "cases.csv"
+            verified.save_cases([{"target_word": "first", "status": "accepted"}], path)
+            data = ("target_word,status,base_correct,notes\n"
+                    "first,Unreviewed,,\nsecond,Accepted,No,base needs checking\n")
+            verified.import_case_csv(data.encode("utf-8-sig"), path)
+            store = verified.load_cases(path)
+            self.assertTrue(verified.is_case_verified("first", store))
+            self.assertFalse(verified.is_case_verified("second", store))
+            self.assertEqual(store["second"]["notes"], "base needs checking")
+
+    def test_invalid_file_cannot_overwrite_reviews(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "links.csv"
+            header = "derived_word,remote_relative,reviewer_decision\n"
+            verified.import_relationship_csv(header + "a,b,Accepted\n", path)
+            original = path.read_bytes()
+            for invalid in ["a,b,Typo\n", "a,b,Accepted\n", "a,b\n", ",b,Accepted\n"]:
+                with self.assertRaises(ValueError):
+                    verified.import_relationship_csv(header + "a,b,Rejected\n" + invalid, path)
+                self.assertEqual(path.read_bytes(), original)
+            verified.import_relationship_csv(header + "a,b,Unreviewed\nx,y,Rejected\n", path)
+            self.assertEqual(verified.load_relationship_candidates(path)[("a","b")]["reviewer_decision"],
+                             "accepted")
+
+    def test_shared_relative_with_different_family_labels(self):
+        items = [
+            ct.EnrichedCase(*_make_enriched("one", 1, "base", 1, [("shared", 2, "related", "wikt")]),
+                            "a", "train"),
+            ct.EnrichedCase(*_make_enriched("two", 1, "shared", 1, []), "b", "test"),
+        ]
+        audit = ct.verify_disjoint_splits(items)
+        self.assertFalse(audit["is_clean"])
+        self.assertEqual(audit["leaked_words"], ["shared"])
+
+
 if __name__ == "__main__":
     unittest.main()

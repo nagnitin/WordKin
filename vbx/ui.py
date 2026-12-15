@@ -215,7 +215,7 @@ animation:wkBarGlide .45s cubic-bezier(.22,1,.36,1) forwards;}
 background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.45) 50%,transparent 100%);
 animation:wkSheen 1.1s ease-in-out infinite;}
 .vbx-boot-fill::before{content:"";position:absolute;right:0;top:50%;width:8px;height:8px;transform:translateY(-50%);
-border-radius:50%;background:#FFFFFF;box-shadow:0 0 8px #FFFFFF;}
+border-radius:50%;background:var(--background-color, Canvas);box-shadow:0 0 8px var(--background-color, Canvas);}
 .vbx-boot-stage-txt{font-size:.94rem;font-weight:600;opacity:.82;margin-top:.55rem;}
 .vbx-boot-steps{display:grid;gap:.55rem;margin-top:.9rem;width:100%;max-width:440px;text-align:left;}
 .vbx-boot-step{display:flex;align-items:center;gap:10px;padding:.48rem .75rem;border-radius:10px;

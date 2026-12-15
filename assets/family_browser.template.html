@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WordKin · Family browser</title>
+<style>
+{{STYLE}}
+*{box-sizing:border-box}body{margin:0 auto;background:#f7f6f1;color:#17353c;max-width:1050px;padding:clamp(12px,3vw,32px);font:16px/1.5 system-ui,sans-serif}
+header,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid #a9bbba;padding:0 0 12px}header strong{font:700 24px Georgia}
+h1{font:normal clamp(28px,4vw,40px) Georgia;margin:22px 0 4px}
+p{margin:6px 0 16px}label{display:grid;flex:1;gap:4px}input,select,button{background:white;border:1px solid #92a6a4;font:inherit;color:inherit;border-radius:7px;padding:8px;max-width:100%}button{background:#164d50;color:white;cursor:pointer;padding:8px 15px}button:disabled{opacity:.4}
+main{background:white;border-radius:12px;padding:20px;margin:18px 0;border:1px solid #c2cfca}
+small,footer,label{font-size:14px;color:#38585e}.row+div,.wk-phones{margin-top:16px}#scores{background:#e9f2ef;border-radius:7px;padding:12px;margin:14px 0}#scores strong{font-size:22px;display:block}#scores div{flex:1;min-width:100px}
+footer{border-top:1px solid #becdc8;padding-top:12px}#position{font-variant-numeric:tabular-nums}a{color:#165f60}
+</style>
+<header><strong>WordKin</strong><small>English · Automated family comparisons</small></header>
+<h1>Where does the stress fall?</h1>
+<p>Compare a derived word with its immediate base or a relative. Each family here has competing stress predictions. The suggested links await linguistic review.</p>
+<div class="row">
+<label>Find a word or relative<input id="search" type="search" placeholder="Try adore"></label>
+<label>Suffix<select id="affix"><option value="">All endings</option></select></label>
+<label>Dataset<select id="split"><option value="">All splits</option><option value="test">Held-out test</option><option value="val">Validation</option><option value="train">Training</option></select></label>
+</div>
+<main>
+<div class="row"><button id="prev">← Previous</button><strong role="status" id="position"></strong><button id="next">Next →</button></div>
+<div id="result">
+<div class="row"><label>Derived word<select id="word"></select></label><label>Compare with<select id="relative"></select></label></div>
+<div id="phones"></div>
+<p><small id="evidence"></small></p>
+<small>{{LEGEND}}</small>
+<div class="row" id="scores"></div>
+<small id="meaning"></small>
+</div>
+</main>
+<footer>Pronunciations from <a href="https://github.com/cmusphinx/cmudict">CMUdict</a>. Family candidates use <a href="https://kaikki.org/dictionary/English/">English Wiktionary via Kaikki</a>, <a href="https://github.com/kbatsuren/MorphyNet">MorphyNet</a> and spelling heuristics. The numbers count vowel nuclei from the left in the derived word. The combined model uses the whole family regardless of which comparison you select.<details><summary>Data credits and licence</summary><p>Family data adapted from English Wiktionary contributors via Kaikki and Batsuren et al., MorphyNet. WordKin selected and aligned the English examples. Family data is shared under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p><pre style="white-space:pre-wrap">{{LICENSE}}</pre></details></footer>
+<script>
+const data={{DATA}};
+const get=id=>document.getElementById(id);
+let found=[], index=0;
+for(const a of [...new Set(data.map(r=>r[1]))].sort())get('affix').add(new Option('-'+a,a));
+function filter(){
+ const q=get('search').value.toLowerCase().trim(), a=get('affix').value,s=get('split').value;
+ found=data.filter(r=>(!a||r[1]===a)&&(!s||s===r[2])&&[r[0],...r[3]].some(w=>w.includes(q)));
+ get('word').replaceChildren(...found.map((r,i)=>new Option(r[0],i)));show(0);
+}
+function show(i){
+ index=i;get('prev').disabled=i<=0;get('next').disabled=i>=found.length-1;
+ get('position').textContent=found.length?(i+1)+' of '+found.length:'No matches. Clear a filter.';
+ get('result').hidden=!found.length;if(!found.length)return;
+ const r=found[i];get('word').value=String(i);
+ get('relative').replaceChildren(...r[3].map((w,j)=>new Option(w+(j?' · relative':' · base'),j)));
+ get('scores').replaceChildren();
+ ['Dictionary','Local model','Combined model'].forEach((name,j)=>{
+ const cell=document.createElement('div'), value=document.createElement('strong');
+ value.textContent='Syllable '+r[6+j];cell.append(name,value);get('scores').append(cell);
+ });
+ get('meaning').textContent={train:'Training example used in fitting.',val:'Validation example.',test:'Held-out example from a family excluded from training.'}[r[2]];
+ compare();
+}
+function compare(){
+ const r=found[index], j=Number(get('relative').value);
+ get('phones').innerHTML=r[5][j];get('evidence').textContent='Relationship source · '+r[4][j]+'   /   Ending · -'+r[1];
+}
+get('search').oninput=filter;get('affix').onchange=filter;get('split').onchange=filter;
+get('word').onchange=e=>show(Number(e.target.value));get('relative').onchange=compare;
+get('prev').onclick=()=>show(index-1);get('next').onclick=()=>show(index+1);filter();
+</script></html>

@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-07T21:38:42Z",
+  "generated_utc": "2026-12-15T23:04:13Z",
   "dataset": "CMU+Wiktionary+MorphyNet",
   "protocol": {
     "version": "wordkin-benchmark-v2",
@@ -678,14 +678,14 @@
   },
   "compound": {
     "n": 400,
-    "n_families": 400,
+    "n_families": 31,
     "left_stress_rate": 0.7975,
     "w_local": 5.3594,
     "w_remote": 5.1641,
     "w_mark": 0.5703,
     "w_nonfinal": 1.8594,
     "w_left_lapse": 1.0195,
-    "cv_accuracy": 0.805,
+    "cv_accuracy": 0.79,
     "fit_accuracy": 0.805
   }
 }

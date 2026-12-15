@@ -27,10 +27,10 @@ from vbx import celex as celex_mod, config, conservatism_test as ct, freq, lexic
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--csv-out", type=Path, default=ROOT / "data" / "disagreement_dataset.csv")
-    ap.add_argument("--json-out", type=Path, default=ROOT / "data" / "disagreement_dataset.json")
-    ap.add_argument("--template-out", type=Path, default=ROOT / "data" / "linguist_annotation_template.csv")
-    ap.add_argument("--rel-template-out", type=Path, default=ROOT / "data" / "relationship_verification_template.csv")
+    ap.add_argument("--csv-out", type=Path, default=config.DATA_DIR / "disagreement_dataset.csv")
+    ap.add_argument("--json-out", type=Path, default=config.DATA_DIR / "disagreement_dataset.json")
+    ap.add_argument("--template-out", type=Path, default=config.DATA_DIR / "linguist_annotation_template.csv")
+    ap.add_argument("--rel-template-out", type=Path, default=config.DATA_DIR / "relationship_verification_template.csv")
     args = ap.parse_args()
 
     lex = lexicon.load_lexicon(config.CMU_PATH)
@@ -51,6 +51,8 @@ def main() -> None:
         seed=args.seed,
     )
 
+    if lex.is_sample or not corpus["split_audit"]["is_clean"]:
+        raise SystemExit("Refusing to publish results from a sample dictionary or overlapping splits.")
     all_elig = corpus["all_eligible"]
     train_items = [ec for ec in all_elig if ec.split == "train"]
     suite = ct.fit_model_suite(train_items, lex=lex, morphy=morphy, wikt=wikt)
@@ -85,6 +87,7 @@ def main() -> None:
         })
 
     args.csv_out.parent.mkdir(parents=True, exist_ok=True)
+    args.json_out.parent.mkdir(parents=True, exist_ok=True)
     with open(args.csv_out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=ct.CSV_DATASET_FIELDS)
         w.writeheader()
