@@ -946,6 +946,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
   display:inline-flex;align-items:center;justify-content:center;transition:transform 0.14s,background 0.15s,border-color 0.15s;
 }}
 .wk-spk:hover,.wk-spk.playing{{background:rgba(216,22,16,0.14);border-color:#D81610;color:#D81610;transform:scale(1.06);}}
+.wk-pctrl button[id$="_compareVoice"]{{background:transparent;color:inherit;border:1px solid #81999b;border-radius:6px;padding:5px 8px;cursor:pointer;}}
 .wk-pctrl{{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:2px;}}
 .wk-slow-btn{{display:inline-flex;align-items:center;gap:8px;background:none;border:none;color:inherit;cursor:pointer;font-size:0.86rem;font-weight:600;padding:2px 0;}}
 .wk-track{{width:36px;height:20px;border-radius:999px;background:rgba(128,136,156,0.38);position:relative;transition:background 0.2s;}}
@@ -998,6 +999,8 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
           <span>Slow</span>
         </button>
         <span class="wk-src">{esc(guide.source)}</span>
+        <button type="button" id="{safe_id}_compareVoice" hidden
+                title="Independent browser reading of the whole word. The voice may choose another pronunciation."></button>
       </div>
     </div>
     <div class="wk-mouth-box" id="{safe_id}_mbox" title="Click to listen & animate articulation">
@@ -1097,10 +1100,16 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
   let slow = false;
   let rafId = null;
   let cachedVoices = [];
+  const compareVoice = document.getElementById("{safe_id}_compareVoice");
+  compareVoice.addEventListener("click", () => speakWebSpeech(null));
 
   function loadVoices() {{
     if (!("speechSynthesis" in window)) return [];
     cachedVoices = window.speechSynthesis.getVoices() || [];
+    const exactBrowserVoice = cachedVoices.find(v => v.localService &&
+      (v.lang || "").toLowerCase().replace("_","-") === D.bcp47.toLowerCase());
+    compareVoice.hidden = !(exactBrowserVoice && D.tts && D.tts.exact_accent === false);
+    compareVoice.textContent = "Compare " + D.bcp47 + " browser voice";
     return cachedVoices;
   }}
   if ("speechSynthesis" in window) {{
@@ -1376,7 +1385,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
     if ("speechSynthesis" in window) {{
       const voices = cachedVoices.length ? cachedVoices : loadVoices();
       const prefix = D.bcp47.toLowerCase();
-      chosenVoice = voices.find(v => v.localService && (v.lang || "").toLowerCase() === prefix)
+      chosenVoice = voices.find(v => v.localService && (v.lang || "").toLowerCase().replace("_","-") === prefix)
         || voices.find(v => v.localService && (v.lang || "").toLowerCase().startsWith(prefix.split("-")[0]))
         || null;
       if (chosenVoice) voiceKey = (chosenVoice.voiceURI || chosenVoice.name) + (slow ? "_slow" : "_norm");
@@ -1447,15 +1456,6 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 
   function speak(singleIdx = null) {{
     if (D.tts) {{
-      if (!D.tts.word && D.tts.exact_accent === false && "speechSynthesis" in window && singleIdx === null) {{
-        const voices = cachedVoices.length ? cachedVoices : loadVoices();
-        const prefix = D.bcp47.toLowerCase();
-        const exactBrowserVoice = voices.find(v => v.localService && (v.lang || "").toLowerCase() === prefix);
-        if (exactBrowserVoice) {{
-          speakWebSpeech(singleIdx);
-          return;
-        }}
-      }}
       const clip = singleIdx !== null
         ? (D.tts.syllables && D.tts.syllables[singleIdx])
         : D.tts.word;

@@ -8,6 +8,8 @@ The two answers can be different. To understand *remediable*, we turn to the ver
 
 This project grew out of a proposal to visualize examples from Donca Steriade’s work on lexical conservatism and the pseudo-cycle. The five families form a short reading companion to the papers. A separate dictionary collection lets you explore how often similar patterns arise in a larger sample of English words.
 
+[Internship report (PDF)](docs/WordKin-internship-report.pdf) · [Narrated demo (MP4)](docs/WordKin-demo.mp4) · [Offline example collection (ZIP)](assets/benchmark.zip)
+
 ## Start here · A three-minute visit
 
 1. Open **[the five word families](assets/WordKin.html)** in a browser. If you are viewing the file on GitHub, download the HTML file first. It works offline without an account or installation.
@@ -154,6 +156,8 @@ Windows voices are tried first. The installed eSpeak NG package can generate spe
 
 With offline mode off, Word Explorer checks the entered word online by default using English Wiktionary, Free Dictionary API and DictionaryAPI.dev. Additional family searches are off by default. External transcription sends a clip to Google only when selected.
 
+If you choose an Indian or Australian reading and your browser offers a matching local voice, **Compare en-IN browser voice** or **Compare en-AU browser voice** lets you hear it alongside the fallback. This independent voice reads the whole word from its spelling. Use the regular speaker for the selected IPA reading.
+
 ### When the microphone gives no answer
 
 A recording can be loud and still be uninformative. A fan or a steady tone can fill the level meter without producing syllables. When the peaks, voicing or the difference between the strongest beats are insufficient, WordKin can return **Inconclusive**. Try again in a quiet room. Listen before accepting a result. Offline, the detector cannot check that you actually said the target word.
@@ -223,6 +227,14 @@ That is **three more correct answers**. Reaching 95% on these 109 words would re
 
 To inspect an answer, open **Lexical Conservatism Prediction Test**, set **Split** to **test** and select a saved case. Look for **Supplementary predictor** beneath the original comparison table. Its [saved answers](results/stress_ranker.json) belong to the original test set. A live evaluation uses the original twelve models and current evidence. The baseline models still answer their original questions, even when their scores are lower.
 
+### Where do the models disagree?
+
+The supplementary predictor and weighted voting got the same 98 test words right and missed the same six. The supplementary predictor gained four words and lost one, *nonautomotive*. Its net advantage was 2.75 percentage points. Resampling whole families 10,000 times gave a 95% interval of −0.94 to +7.00 percentage points. The interval includes zero. We need new families before concluding that one approach consistently outperforms the other.
+
+[Inspect the eleven words where either predictor missed](results/screening/errors.csv). Run `python scripts/screen_evidence.py` on the original benchmark to repeat the comparison. The [case list](results/screening/cases.csv) and [relationship list](results/screening/links.csv) put possible issues first. The automatic screen flagged 280 links across 104 cases. It left all human decisions untouched.
+
+The [audio pilot](results/screening/dictionary_audio.csv) used 20 public dictionary recordings. WordKin matched the first CMUdict stress in 14, disagreed on *tomorrow* and gave no answer for five. That is 14 matches in 20 attempts. The clips came from several speakers and varieties. No independent listener annotated the clips, so these counts cannot establish microphone accuracy.
+
 ## How a linguist can review the evidence
 
 For a first reading, a comment on one example is enough. It helps to name the word, say what looks wrong or unclear, and suggest a better comparison. For example, a reader might ask whether the display makes *remedial* look like the word to which *-able* attaches. That would be a reason to revise the labels.
@@ -283,4 +295,4 @@ The project was developed by **Nitin Ranjan Nag, Bhargab Saikia, Uddipta Kashyap
 | Examine the model definitions and error analysis | [Detailed research report](docs/LEXICAL_CONSERVATISM_REPORT.md) |
 | Install the full application or rerun the experiment | [Technical reference and Windows setup](docs/TECHNICAL.md#setup-and-reproduction-on-windows) |
 
-The source package includes the offline comparisons, code, model results and review templates. The Python environment and large raw dictionaries are installed separately. A fresh Git checkout needs the data-building steps in the technical reference to generate the larger browser.
+The source package includes the offline comparisons, code, model results and review templates. The Python environment and large raw dictionaries are installed separately. Setup restores the saved benchmark and larger browser from [the snapshot](assets/benchmark.zip). Extract that archive anywhere to open Family-browser.html without Python.

@@ -1,0 +1,17 @@
+{
+  "targets": 629,
+  "links": 2392,
+  "flagged": 280,
+  "targets_flagged": 104,
+  "test_words": 109,
+  "test_families": 81,
+  "supplementary": 102,
+  "weighted_voting": 99,
+  "improvement_points": 2.75,
+  "paired_family_bootstrap_95_points": [
+    -0.94,
+    7.0
+  ],
+  "resamples": 10000,
+  "seed": 42
+}

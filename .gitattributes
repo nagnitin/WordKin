@@ -1,0 +1,4 @@
+*.pdf binary
+*.mp4 binary
+*.zip binary
+results/screening/*.csv text eol=lf

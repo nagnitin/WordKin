@@ -1,0 +1,12 @@
+﻿target,base,family,ending,dictionary_stress,supplementary,weighted_voting,outcome
+executive,execute,fam_electrocute,ive,2,2,1,supplementary only correct
+federative,federation,fam_confederate,ive,1,2,3,both missed
+intuitive,intuition,fam_intuit,ive,2,2,3,supplementary only correct
+nonautomotive,automotive,fam_automotive,ive,4,2,4,weighted voting only correct
+preemptive,preempt,fam_preempt,ive,2,2,1,supplementary only correct
+oversimplification,simplification,fam_oversimplification,ion,3,6,6,both missed
+reintegration,reintegrate,fam_disintegrate,ion,2,4,4,both missed
+supermajority,majority,fam_major,ity,1,4,4,both missed
+laryngoscopical,laryngoscopy,fam_laryngoscopic,al,2,4,4,both missed
+asynchronous,synchronous,fam_asynchronous,ous,1,2,2,both missed
+malicious,malice,fam_malice,ous,2,2,1,supplementary only correct
