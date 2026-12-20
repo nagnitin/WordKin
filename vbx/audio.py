@@ -20,7 +20,7 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 
-MAX_SECONDS = 6.0
+MAX_SECONDS = 15.0
 
 
 @dataclass

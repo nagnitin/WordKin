@@ -2396,7 +2396,7 @@ def tab_audio():
     with up_col:
         up = st.file_uploader("Or upload a WAV recording", type=["wav"], key="wavup")
     st.caption("Use localhost or HTTPS and allow microphone access in your browser. "
-               "Say one word in under six seconds. You can also upload a PCM WAV.")
+               f"Record one word or upload a PCM WAV. Both allow up to {audio.MAX_SECONDS:g} seconds.")
     src = rec if rec is not None else up
     if rec is not None and up is not None:
         source = st.radio("Check which recording?", ["Microphone", "WAV upload"], horizontal=True)

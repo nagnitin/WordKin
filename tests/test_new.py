@@ -145,6 +145,19 @@ def to_wav(x, sr=16000, channels=1, width=2):
 
 
 class TestAudio(unittest.TestCase):
+    def test_recording_duration_limit(self):
+        sr = 16000
+        word = synth_word(2, 3, sr=sr)
+        clip = np.pad(word, (15 * sr - len(word), 0))
+        samples, rate = audio.read_wav_bytes(to_wav(clip, sr))
+        self.assertEqual(len(samples), 15 * rate)
+        self.assertFalse(audio.check_recording(samples, rate)[1])
+        self.assertEqual(audio.detect_stress(samples, rate, 3).position, 2)
+        over = np.append(clip, 0)
+        with self.assertRaisesRegex(ValueError, "15 seconds"):
+            audio.read_wav_bytes(to_wav(over, sr))
+        self.assertIsNone(audio.detect_stress(over, sr, 3).position)
+
     def test_detects_each_position(self):
         for n in (3, 4, 5):
             for st in range(1, n + 1):
@@ -165,7 +178,7 @@ class TestAudio(unittest.TestCase):
         self.assertTrue(audio.detect_stress(np.zeros(sr), sr, 3).warnings)
         self.assertIsNone(audio.detect_stress(np.array([]), sr, 3).position)
         self.assertIsNone(audio.detect_stress(synth_word(1, 3), sr, 1).position)
-        self.assertIsNone(audio.detect_stress(np.full(sr * 10, 0.3), sr, 3).position)
+        self.assertIsNone(audio.detect_stress(np.full(sr * 16, 0.3), sr, 3).position)
         self.assertIsNone(audio.detect_stress(np.array([np.nan] * 100), sr, 3).position)
 
 
