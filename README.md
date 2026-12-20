@@ -130,7 +130,37 @@ On the configured Windows computer, open the **WordKin** folder and double-click
 | Pattern Finder | Does this pattern recur with other endings? | Select suffixes and scan for examples that preserve or shift stress. |
 | Speak & Check | How does my own reading compare? | Record a word or open a WAV file, inspect the estimated prominence and compare it with a reference. |
 
-The recording tool provides an acoustic estimate. A speaker’s variety, the recording conditions and the pronunciation being compared all matter. A mismatch is a reason to listen again, not a judgment about correct speech. External transcription sends the clip to Google only when selected. Word Explorer checks the entered word online by default using English Wiktionary, Free Dictionary API and DictionaryAPI.dev. Turn off **Check live dictionaries in Word Explorer** for local results. Additional online family searches are off by default. Recordings, IPA and meanings depend on dictionary coverage. Synthesized audio and estimated stress are fallbacks.
+### One spelling, two readings
+
+Try **record** in Word Explorer. Say *I bought a **re**cord*, then *Please re**cord** the interview*. The spelling stays the same while the strong beat moves. Choose **Which pronunciation do you mean?** when several readings are available. The menu shows the IPA and the source. It does not automatically decide whether the word is a noun or a verb.
+
+Think of your selection as a bookmark. The speaker button, mouth diagram, capital letters and stress chart follow that reading. Switch to **Speak & Check** and use the same word to compare your voice with it. A dictionary recording is another speaker’s example and may use a different variety. If one recording link fails, WordKin tries another within a short time limit.
+
+For compounds with several primary stress marks, the practice card treats the last main beat as the reference and shows earlier main beats as secondary. The original transcriptions remain available under **Sound & Rhythm**. This is a display convention for an exercise that needs one answer.
+
+**A caution about word families.** Consider *execute* and *electrocute*. Both end in *cute*, but those letters alone cannot establish a shared present-day base. The explorer separates weak spelling matches, and the case inspector flags doubtful links. The check considers the source and how much spelling the words share. It can miss an unrelated form or flag a genuine relative. A reviewer decides which links belong.
+
+### Try playback and the microphone offline
+
+1. After installation, start WordKin and switch on **Offline mode** in the sidebar. The app uses the dictionaries on this computer. The standalone HTML comparisons do not include the microphone or synthesized voice.
+2. In **Word Explorer**, try **banana**. Read **buh · NA · nuh** like three drumbeats. Capitals mark the strongest beat. The IPA line gives a more precise transcription. In the spelling guide, **igh** sounds like the vowel in *light*, **uu** like *book*, and **oo** like *food*.
+3. Click the speaker or the mouth to hear the word. Click one syllable to hear it separately. Switch on **Slow** to follow the lips and highlighted syllable. Try **play** for a closed-lip start and **moon** for rounding. The animation illustrates approximate mouth shapes. It cannot measure the speaker’s lip movements.
+4. In **Speak & Check**, type **banana**, allow microphone access, record one word and stop within six seconds. Replay it and check the peak level. If the recording is faint or distorted, adjust your distance and try again. If your browser blocks recording, open the local app at **localhost** or **127.0.0.1**, check the browser’s microphone settings or upload a PCM WAV. When both inputs are present, select which one to check.
+5. The detector compares loudness, pitch and duration across syllables. Treat the result as a listening aid. A single syllable has no competing stress position. A mismatch can reflect the recording or the speaker’s variety.
+
+Windows voices are tried first. The installed eSpeak NG package can generate speech locally if Windows synthesis is unavailable. A local browser voice may also be used. Voice availability varies by computer, and the closest available accent may differ from the selected variety. For newer words, try **rizz** (RIZ) or **delulu** (dih · LOO · loo). When no dictionary pronunciation is available, the card can use a local estimate. For example, **ghosting** may appear as **GOHST · ing**. The label **Estimated by eSpeak NG** means the voice inferred the sounds from spelling. Check slang, names and invented words against a speaker’s recording when precision matters.
+
+**Offline mode** disables live dictionary requests, optional online family searches, optional G2P downloads and Google transcription. You can still type a target and compare stress locally. The first installation of Python packages and any extra dictionaries requires internet access or previously downloaded files. Local meanings depend on the installed indexes.
+
+With offline mode off, Word Explorer checks the entered word online by default using English Wiktionary, Free Dictionary API and DictionaryAPI.dev. Additional family searches are off by default. External transcription sends a clip to Google only when selected.
+
+### When the microphone gives no answer
+
+A recording can be loud and still be uninformative. A fan or a steady tone can fill the level meter without producing syllables. When the peaks, voicing or the difference between the strongest beats are insufficient, WordKin can return **Inconclusive**. Try again in a quiet room. Listen before accepting a result. Offline, the detector cannot check that you actually said the target word.
+
+The lips are a teaching diagram. When the speech engine supplies timing cues, WordKin uses them. Otherwise it estimates syllable boundaries, uses audio energy to time vowel openings and closes the lips for sounds like **p**, **b** and **m**. The local engine supplies American and British voices. Indian and Australian settings can use an approximate voice when the corresponding voice is unavailable.
+
+**Save result** keeps measurements in the session. To retain future rows when you close the app, open **Optional local speaker log** and tick the checkbox before saving. The file `data/speaker_results.csv` contains the anonymous ID, word, variety, measurements and other entered fields. It does not include audio. Anyone with access to the file can read it. Use a private computer and follow the study’s consent arrangements.
 
 ## What the models are asking
 
@@ -177,6 +207,22 @@ Of the 629 disagreement cases, **109 words from 81 families** were in the final 
 
 That leaves a useful linguistic question. Two approaches may get the same number right for different reasons. Which words lead them to different answers, and do the proposed relatives make sense to a speaker? The case inspector is designed for that question. This experiment by itself cannot settle whether speakers draw on a remote relative in a particular derivation.
 
+### Can we improve prediction while keeping the comparison fair?
+
+Imagine placing a bookmark on the stressed syllable, counting from the **end** of the word. A predictor can learn where that bookmark tends to go for words with similar endings. It can also consult stress and final sounds in the base, the spelling of the stem and stress among relatives. This additional predictor uses the known syllable count. It does not receive the target’s stress or phoneme sequence as an input. Predicting a completely invented word from letters alone is a different task.
+
+We trained on **1,969 words**. The validation set served as a rehearsal. We compared statistical approaches and settings on **174 disagreement words**. The selected logistic regression model got 163 right. We then scored it on the same reserved words used above.
+
+| Approach on the reserved words | Correct | Incorrect | Accuracy |
+|---|---:|---:|---:|
+| Local base plus rhythm | 99 | 10 | 90.83% |
+| Combined voting with relationship weights | 99 | 10 | 90.83% |
+| Additional predictor | 102 | 7 | 93.58% |
+
+That is **three more correct answers**. Reaching 95% on these 109 words would require 104 correct. All seven misses are included. With only 81 test families, a difference of three words calls for replication on other families. This comparison cannot establish that a linguistic theory is correct, or that the microphone has the same accuracy.
+
+To inspect an answer, open **Lexical Conservatism Prediction Test**, set **Split** to **test** and select a saved case. Look for **Supplementary predictor** beneath the original comparison table. Its [saved answers](results/stress_ranker.json) belong to the original test set. A live evaluation uses the original twelve models and current evidence. The baseline models still answer their original questions, even when their scores are lower.
+
 ## How a linguist can review the evidence
 
 For a first reading, a comment on one example is enough. It helps to name the word, say what looks wrong or unclear, and suggest a better comparison. For example, a reader might ask whether the display makes *remedial* look like the word to which *-able* attaches. That would be a reason to revise the labels.
@@ -192,7 +238,34 @@ For a systematic review, open **Lexical Conservatism Prediction Test**. Choose a
 
 A reviewer can record a decision and notes in the app or use the case and relationship CSV templates. A judgment about one relationship is separate from a judgment about the entire case. Blank and unreviewed rows leave previous decisions intact on import. Download saved reviews for backup and rerun the evaluation to refresh the reviewed subsets.
 
+A case contributes to **verified** totals only when its status is **Accepted** and all six answers are **yes**. A family counts once when at least one case qualifies. Choose **partial** for the question about relatives if only some links look convincing. That judgment can be saved and imported without treating the whole case as settled.
+
+A relationship review concerns one target and its proposed relative. In a fresh scan, a rejected pairing loses its vote for that target. An accepted link can add a dictionary-attested relative. Broader base–relative decisions in **Build a Word** are stored separately. Check conflicts between these decisions. Keep the saved test results as a dated snapshot. New links may change both family groupings and the examples being tested.
+
+Reviews stay in `data`. If someone saves another edit before you submit yours, WordKin can ask you to reload and reconcile the changes. Previous CSV versions are kept in `data/review_history.sqlite`. Keep it private alongside the current reviews. An imported decision can replace an earlier one. Check the latest download before merging. Re-run comparisons and scans after edits. **Pattern Finder** considers all selected endings and applies the ambiguity filter to both totals and rows.
+
 **Review status** · No example or candidate link in this release has been marked accepted by a linguist. The paper guide is ready for feedback. The larger dictionary experiment is exploratory. In particular, an automatic link may reflect spelling similarity, an older historical relationship or an unrelated meaning.
+
+## Setting up another Windows computer
+
+1. Extract the source ZIP into a writable folder. The standalone HTML comparisons open directly. For the full application install 64-bit Python 3.14 with the Windows Python launcher.
+2. With internet access, double-click **Setup WordKin.cmd**. It creates a local environment if needed, installs the tested package versions, downloads missing dictionaries and builds the English index. Allow several gigabytes of free space. The initial index can take a while.
+3. Double-click **Start WordKin.cmd**. Turn on **Offline mode** and try *record* or *remedy*. The ZIP omits the installed environment, large dictionary files, recordings and private review history.
+4. If setup reports a different dictionary checksum, the online file may have changed. Preserve existing research files and consult the [technical notes](docs/TECHNICAL.md) before comparing results from a different release.
+
+### Checks for the research team
+
+Run these commands from the project folder after installation. The last command regenerates the supplementary results and requires the original data and disagreement file.
+
+~~~powershell
+.\.venv\Scripts\python.exe scripts/setup_data.py --full --check
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe tests/check_tabs.py
+.\.venv\Scripts\python.exe tests/check_readings.py
+.\.venv\Scripts\python.exe scripts/evaluate_stress_ranker.py --test
+~~~
+
+For a human listening study, obtain consent and have a listener mark each clip independently. Put the PCM WAV files in a private folder with a CSV headed `file,syllables,stress`. A row such as `speaker01.wav,3,2` means the listener heard the second of three syllables as strongest. Run `python scripts/check_speech_samples.py path/to/labels.csv` in the project environment. The report separates inconclusive clips and includes them in the overall denominator. Generated sounds cannot substitute for a human listening study.
 
 ## Sources, credits and further reading
 

@@ -308,7 +308,7 @@ class TestMetricsAndVerification(unittest.TestCase):
             self.assertEqual(loaded[("remediable", "remediation")]["reviewer_decision"], "needs_investigation")
             self.assertEqual(loaded[("remediable", "remedies")]["reviewer_decision"], "uncertain")
             vfams = verified.verified_family_ids([rec], candidate_store=loaded)
-            self.assertEqual(vfams, {"fam_remedy"})
+            self.assertEqual(vfams, set())  # A link alone cannot verify the whole case.
 
 
 class TestFormalSteriadeModels(unittest.TestCase):
@@ -490,7 +490,8 @@ class TestReviewImports(unittest.TestCase):
                     "first,Unreviewed,,\nsecond,Accepted,No,base needs checking\n")
             verified.import_case_csv(data.encode("utf-8-sig"), path)
             store = verified.load_cases(path)
-            self.assertTrue(verified.is_case_verified("first", store))
+            self.assertEqual(store["first"]["status"], "accepted")
+            self.assertFalse(verified.is_case_verified("first", store))  # Six checks still blank.
             self.assertFalse(verified.is_case_verified("second", store))
             self.assertEqual(store["second"]["notes"], "base needs checking")
 

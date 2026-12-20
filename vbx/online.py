@@ -219,3 +219,29 @@ def lookup_online(word: str, timeout: float = 4.0) -> Optional[dict]:
         return _cached_lookup(w, timeout, int(time.monotonic() // 600))
     except _NoEntry:
         return None
+
+
+def recording(urls, timeout=3.0):
+    """Try trusted dictionary mirrors within one deadline. Skip broken or non-audio responses."""
+    end = time.monotonic() + timeout
+    for url in urls:
+        remaining = end - time.monotonic()
+        if remaining <= 0:
+            break
+        if not url.startswith(("https://upload.wikimedia.org/", "https://api.dictionaryapi.dev/")):
+            continue
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "WordKin/1.0 (https://github.com/nagnitin/WordKin)"})
+            with urllib.request.urlopen(request, timeout=remaining) as response:
+                data = response.read(2_000_001)
+            if not 100 < len(data) <= 2_000_000:
+                continue
+            if data.startswith(b"OggS"):
+                return data, "audio/ogg"
+            if data.startswith(b"RIFF") and data[8:12] == b"WAVE":
+                return data, "audio/wav"
+            if data.startswith(b"ID3") or data[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"):
+                return data, "audio/mpeg"
+        except (OSError, ValueError):
+            continue
+    return None

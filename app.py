@@ -24,7 +24,7 @@ from vbx import (audio, celex as celex_mod, compare, compose, config, conservati
                  tts_sync, ui, verified, wiktionary)
 from vbx import phone_comparison
 from vbx.lexicon import load_lexicon
-from vbx.pronounce import Pronouncer
+from vbx.pronounce import Pron, Pronouncer
 
 APP_NAME = "WordKin"
 FEATURE = "stress_from_left"      # property tracked everywhere in the UI (stress position)
@@ -69,10 +69,15 @@ def _cached_tts_bundle(
         return None
 
 
+@st.cache_data(show_spinner=False, ttl=300, max_entries=32)
+def _dictionary_recording(urls):
+    return online.recording(urls)
+
+
 def _render_pronunciation_card(
     word: str, key: str, *, fallback_syllables=None,
     override_stress_idx=None, constituent_words=None, live_ipa=None,
-) -> None:
+) -> pronounce_guide.SoundsLikeGuide:
     acc = st.selectbox("Pronunciation variety", pronounce_guide.ACCENT_LABELS, key=key)
     guide = pronounce_guide.build_sounds_like(
         word, acc, lex=lex, wikt=wikt, pron=pron,
@@ -80,6 +85,17 @@ def _render_pronunciation_card(
         override_stress_idx=override_stress_idx,
         constituent_words=constituent_words, live_ipa=live_ipa,
     )
+    if key == "lookup_accent":
+        choices = pronounce_guide.variants(word, acc, guide, lex, wikt, live_ipa)
+        previous = st.session_state.get("selected_reading")
+        if len(choices) > 1:
+            labels = [f"/{g.ipa_word}/ · {g.source}" for g in choices]
+            index = next((i for i, g in enumerate(choices) if previous and previous.word == word
+                          and previous.accent_label == acc and previous.ipa_word == g.ipa_word), 0)
+            picked = st.selectbox("Which pronunciation do you mean?", labels, index=index,
+                                  key=f"reading_{word}_{guide.bcp47}")
+            guide = choices[labels.index(picked)] if picked in labels else choices[index]
+        st.session_state["selected_reading"] = guide
     bundle = None
     if st_components is not None:
         bundle = _cached_tts_bundle(
@@ -91,7 +107,11 @@ def _render_pronunciation_card(
             tuple(tuple(v) for v in (guide.visemes or ())),
             tuple(guide.stress or ()),
         )
-    _render_html_widget(ui.pronunciation_card_html(guide, uid=key, tts_bundle=bundle), height=235)
+    if bundle and not bundle.get("exact_accent", True):
+        st.caption(f"Requested {guide.bcp47}. Closest installed synthesis voice is {bundle['voice']}. "
+                   "The selected sound pattern is approximate.")
+    _render_html_widget(ui.pronunciation_card_html(guide, uid=key, tts_bundle=bundle), height=270)
+    return guide
 
 
 def _slot_md(slot, html: str) -> None:
@@ -158,9 +178,6 @@ def cached_compare(affix, feature, lex_source, drop_amb, use_freq, max_cases, us
             "results": res, "influence": influence, "cases": cases, "fitted": fitted}
 
 
-@st.cache_data(show_spinner=False)
-def cached_transcribe(audio_hash: str, raw_bytes: bytes):
-    return audio.transcribe_wav_bytes(raw_bytes)
 
 
 def safe(fn):
@@ -248,6 +265,8 @@ with st.sidebar:
         md(ui.note("info", "Rebuild the Wiktionary index",
                    "Run python scripts/build_wikt_index.py to include IPA and full meanings."))
 
+    offline = st.checkbox("Offline mode", value=False, key="offline_mode",
+                          help="Use local data and voices. Disable web lookups and cloud transcription.")
     with st.expander("Advanced settings"):
         drop_amb = st.checkbox("Skip words with ambiguous stress", value=True,
                                help="Skips words that have multiple conflicting stress patterns in experiments.")
@@ -263,9 +282,9 @@ with st.sidebar:
         if meanings.AVAILABLE:
             use_wordnet = st.checkbox("Include WordNet definitions", value=True,
                                       help="Adds extra definitions, examples, and synonyms.")
-        use_online = st.checkbox("Allow online lookup of additional family words", value=False,
+        use_online = not offline and st.checkbox("Allow online lookup of additional family words", value=False,
                                  help="Sends unknown words and candidate relatives to external dictionary services.")
-        use_g2p = st.checkbox("Predict stress for unlisted words", value=True,
+        use_g2p = not offline and st.checkbox("Predict stress for unlisted words", value=True,
                               help="Estimates pronunciation when a word is outside the dictionaries.")
     st.markdown("#### Datasets used & licenses")
     md(ui.dataset_acks([
@@ -472,7 +491,7 @@ def reason_text(pred, top):
 def pron_notice(p) -> None:
     if p.source == "CMU":
         return
-    kind = "info" if p.reliable else "warn"
+    kind = "warn" if p.source.startswith(("Estimated", "Predicted", "WordKin predicted")) else "info"
     what = {"Wiktionary IPA": "Read from Wiktionary's pronunciation guide.",
             "CELEX": "Read from CELEX phonology.",
             "Dictionary IPA": "Read from dictionary IPA.",
@@ -543,7 +562,7 @@ def tab_home():
         ("01 · Explore", "Word Explorer", "Visualize syllable stress as a rhythm curve, break words into parts, and map their relatives."),
         ("02 · Build", "Build a Word", "Combine prefixes, bases, suffixes, or merge two words together and watch families vote."),
         ("03 · Compare", "Compare Models", "Explore interactive charts showing when English copies the base word vs. its cousins."),
-        ("04 · Speak", "Speak & Check", "Say any word into your microphone to transcribe it, detect your stressed syllable, and verify."),
+        ("04 · Speak", "Speak & Check", "Type a word and record yourself to compare the stressed syllable."),
     ]))
 
     st.divider()
@@ -621,7 +640,7 @@ def tab_home():
 # ---------- tab: lookup ----------
 def tab_lookup():
     md(ui.headline("Word Explorer", "Type any word — common, rare, or newly invented — to see its rhythm, parts, and family."))
-    live = st.checkbox("Check live dictionaries in Word Explorer", value=True, key="explorer_live",
+    live = not offline and st.checkbox("Check live dictionaries in Word Explorer", value=True, key="explorer_live",
                        help="Look up the entered word with Wiktionary, Free Dictionary API and DictionaryAPI.dev. "
                             "Turn this off to use only local entries.")
     st.session_state.setdefault("lookup", "")
@@ -658,12 +677,15 @@ def tab_lookup():
     if bg_res:
         st.caption("Online sources · " + " · ".join(bg_res["sources"]))
         if bg_res["audio"]:
-            st.caption("Dictionary recording · separate from the synthesized pronunciation below")
-            clip = bg_res["audio"][0]
-            st.audio(clip, format={".mp3": "audio/mpeg", ".ogg": "audio/ogg"}.get(Path(clip).suffix, "audio/wav"))
+            clip = _dictionary_recording(tuple(bg_res["audio"]))
+            if clip:
+                st.caption("Independent dictionary recording. The speaker may use another variant.")
+                st.audio(clip[0], format=clip[1])
+            else:
+                st.caption("No playable dictionary recording. Use the synthesized reading below.")
         st.markdown(f"[English Wiktionary entry and recording credits](https://en.wiktionary.org/wiki/{word}#English)")
 
-    if not p and not entries and not bg_res and not wn:
+    if not p and not entries and not bg_res and not wn and not word.isalpha():
         md(ui.note("warn", f"Could not find '{word}'", "Check the spelling."))
         sug = lex.suggest(word)
         if sug:
@@ -671,24 +693,30 @@ def tab_lookup():
         return
 
     md(ui.headline(word))
-    _render_pronunciation_card(
+    guide = _render_pronunciation_card(
         word,
         key="lookup_accent", live_ipa=(bg_res or {}).get("ipa"),
-        override_stress_idx=(p.digits.index(1) + 1 if p and not p.reliable and 1 in p.digits else None),
+
         fallback_syllables=syllables.syllabify_word(word, len(p.digits)) if p else None,
     )
+    p = Pron(word, guide.stress, guide.source, guide.ipa_word)
     fam = families.build_family(word, lex, wikt, limit=12, mode="auto", known=pron.has, morphy=morphy, celex=celex)
     rel = [r for e in entries for r in (e["derived"] + e["related"]) if isinstance(r, str)]
     if morphy:
         rel += morphy.relatives(word, limit=12)
     rel += fam.relatives
-    rel = [r for r in dict.fromkeys(r.lower() for r in rel if isinstance(r, str)) if r != word][:10]
+    reviews = verified.load()
+    rel = [r for r in dict.fromkeys(r.lower() for r in rel if isinstance(r, str))
+           if r != word and verified.status_of(word, r, reviews) != "rejected"]
+    doubtful = [r for r in rel if verified.status_of(word, r, reviews) != "accepted"
+                and families.needs_review(word, r, fam.provenance.get(r, "spelling"))]
+    rel = [r for r in rel if r not in doubtful][:10]
 
     col_l, col_r = st.columns([1, 1], gap="large")
     with col_l:
         st.markdown("#### Sound & Rhythm")
         if p:
-            syl_parts = syllables.syllabify_word(word, len(p.digits))
+            syl_parts = list(guide.syllables)
             md(ui.stress_pattern(p.digits, f"{len(p.digits)} syllables", syllables=syl_parts))
             md(ui.stress_wave_svg(p.digits, word, syllables=syl_parts))
             pron_notice(p)
@@ -706,6 +734,8 @@ def tab_lookup():
 
     with col_r:
         st.markdown("#### Word Family Network")
+        if doubtful:
+            st.caption("Check these possible links separately · " + ", ".join(doubtful[:10]))
         if rel:
             md(ui.family_hub_svg(word, rel))
             st.caption("Related words: " + ", ".join(rel))
@@ -932,11 +962,18 @@ def _render_family_prediction(
                                                    "Sources": st.column_config.TextColumn(disabled=True),
                                                    "Relation": st.column_config.TextColumn(disabled=True),
                                                    "Status": st.column_config.SelectboxColumn(options=list(verified.STATUSES))})
+            base_revision = f"base_revision_{review_base}"
+            st.session_state.setdefault(base_revision, verified.revision(verified.PATH))
             who = st.text_input("Your initials", key="reviewer")
             if st.button("Save review", key="save_review") and edited is not None:
-                n_saved = verified.save([{"base": review_base, "relative": r["Word"], "ending": review_ending,
-                                          "status": r["Status"], "note": r["Note"], "reviewer": who}
-                                         for _, r in edited.iterrows()])
+                try:
+                    n_saved = verified.save([{"base": review_base, "relative": r["Word"], "ending": review_ending,
+                                              "status": r["Status"], "note": r["Note"], "reviewer": who}
+                                             for _, r in edited.iterrows()], expected=st.session_state[base_revision])
+                except (ValueError, OSError) as exc:
+                    st.error(str(exc))
+                    return
+                st.session_state[base_revision] = verified.revision(verified.PATH)
                 md(ui.note("ok", "Review saved", f"{n_saved} reviewed relationships saved."))
 
 
@@ -1246,7 +1283,7 @@ def tab_compare():
     if affix is None:
         md(ui.note("warn", "Check the ending", "Use letters only, for example able."))
         return
-    cmp_key = (affix, lex.source, drop_amb, use_freq, max_cases, use_wikt_scan, verified_only, concordance_only, len(vstore))
+    cmp_key = (affix, lex.source, drop_amb, use_freq, max_cases, use_wikt_scan, verified_only, concordance_only, verified.evidence_version())
     run_cmp = st.button("Run comparison", type="primary", key="runcmp")
     cmp_store = st.session_state.setdefault("cmp_results", {})
     if run_cmp or cmp_key not in cmp_store:
@@ -1444,11 +1481,11 @@ def _render_conservatism_visuals(
 def _load_or_fit_conservatism_suite(lex_obj, wikt_obj, morphy_obj, celex_obj, rel_store, case_store):
     """Return Train-fitted `FittedModelSuite` instantaneously from disk/session, fitting only if missing."""
     suite_path = config.ROOT / "results" / "fitted_conservatism_suite.json"
-    cache_key = ("cons_suite", lex_obj.source, suite_path.exists() and suite_path.stat().st_mtime, len(rel_store))
+    cache_key = ("cons_suite", lex_obj.source, suite_path.exists() and suite_path.stat().st_mtime, verified.evidence_version())
     cached = st.session_state.get("cons_suite_cache")
     if cached and cached.get("key") == cache_key:
         return cached["suite"]
-    suite = conservatism_test.load_suite(suite_path)
+    suite = None if (rel_store or verified.load_relationship_candidates()) else conservatism_test.load_suite(suite_path)
     if suite is None:
         corpus = conservatism_test.build_enriched_corpus(
             lex_obj, wikt=wikt_obj, morphy=morphy_obj, celex=celex_obj,
@@ -1587,7 +1624,7 @@ def tab_conservatism():
 
     st.divider()
 
-    live_key = ("conservatism_live", lex.source, case_store, rel_store)
+    live_key = ("conservatism_live", lex.source, verified.evidence_version())
     run_live = st.button("Re-run live split & evaluation with current annotations", type="secondary", key="run_cons_live")
     if run_live and lex.is_sample:
         st.warning("Install CMUdict to evaluate the models on the full dictionary.")
@@ -1682,6 +1719,21 @@ def tab_conservatism():
         (f"{n_fams:,}", f"Global families ({clean_lbl})"),
         (f"{ver_accepted:,} cases / {ver_fam_cnt:,} families", "Linguist-verified (Accepted)"),
     ]))
+    extra_path = root_dir / "results" / "stress_ranker.json"
+    extra = {}
+    if extra_path.is_file() and not (live_payload and live_payload.get("key") == live_key):
+        extra = json.loads(extra_path.read_bytes())
+        if ({x["target_word"] for x in records if x.get("split") == "test"} != set(extra["predictions"])
+                or any(extra["predictions"][x["target_word"]] > x["n_syllables"]
+                       for x in records if x.get("split") == "test")):
+            extra = {}
+        if extra:
+            st.caption(f"Separate stress predictor · {extra['correct']}/{extra['test']} "
+                       f"({extra['correct']/extra['test']:.2%}) on the saved disagreement test. "
+                       "Uses known syllable counts. Original theory comparisons are unchanged.")
+    if cand_store or case_store or rel_store:
+        st.caption("Saved predictions reflect the original snapshot. Use Re-run live split & evaluation "
+                   "to compute results for the latest reviews.")
     if ver_accepted == 0 and ver_fam_cnt == 0:
         md(ui.note(
             "warn",
@@ -1936,16 +1988,22 @@ def tab_conservatism():
                 key="dl_tmpl_csv",
             )
 
+    st.caption("A verified case needs Accepted and six yes answers. Partial and uncertain answers stay available for review. "
+               "A verified family must contain at least one verified case.")
     st.caption("Imports merge completed decisions. Blank or unreviewed rows leave existing reviews intact. "
                "Rerun the evaluation to update its verified subsets.")
     for name, label, importer, store_path in [
         ("case", "Case annotations", verified.import_case_csv, verified.CASE_PATH),
         ("rel", "Candidate relationships", verified.import_relationship_csv, verified.RELATION_CANDIDATE_PATH),
     ]:
+        token = f"{name}_upload_revision"
         upload = st.file_uploader(f"{label} (CSV)", type=["csv"], key=f"{name}_csv_up")
+        if upload is None:
+            st.session_state[token] = verified.revision(store_path)
         if upload is not None and st.button(f"Import {label.lower()}", key=f"{name}_import"):
             try:
-                total = importer(upload.getvalue())
+                total = importer(upload.getvalue(), expected=st.session_state.get(token))
+                st.session_state[token] = verified.revision(store_path)
             except (ValueError, csv.Error, OSError) as exc:
                 st.error(f"Could not import {label.lower()}. {exc}")
             else:
@@ -2088,6 +2146,13 @@ def tab_conservatism():
             for mk in conservatism_test.MODEL_DISPLAY_NAMES if mk in preds
         ])
         st.dataframe(cmp_case_df, hide_index=True)
+        if not is_live_adaptive and pick_w in extra.get("predictions", {}):
+            st.caption("Supplementary predictor · " + _fmt_insp_stress(extra["predictions"][pick_w]))
+        flagged = [r for r, src in zip(rec["remote_relatives"], rec["remote_evidence_sources"])
+                   if families.needs_review(rec["immediate_base"], r, src)
+                   and verified.link_status(cand_store, pick_w, rec["immediate_base"], r) != "accepted"]
+        if flagged:
+            st.caption("Weak spelling overlap or spelling-only evidence. Check these links · " + ", ".join(flagged))
 
         # Visual SVG connected lexical family graph + relatives table
         if rec.get("_bases_for_diagram") is not None:
@@ -2132,6 +2197,8 @@ def tab_conservatism():
         insp_key_sfx = hashlib.md5(pick_w.lower().encode("utf-8")).hexdigest()[:8]
         with st.expander("Annotate / Verify this case (Linguist Verification Workflow)"):
             prev = case_store.get(pick_w.lower(), {})
+            rev_key = f"revision_{insp_key_sfx}"
+            st.session_state.setdefault(rev_key, verified.revision(verified.CASE_PATH))
             c_col1, c_col2 = st.columns(2)
             chk_opts = ["", "yes", "no", "uncertain"]
             rem_opts = ["", "yes", "partial", "no", "uncertain"]
@@ -2163,22 +2230,27 @@ def tab_conservatism():
             rev_name = st.text_input("Linguist / reviewer ID", prev.get("reviewer", ""), key=f"lv_reviewer_{insp_key_sfx}")
             rev_note = st.text_area("Linguistic notes & per-relative verdicts", prev.get("notes", ""), key=f"lv_notes_{insp_key_sfx}")
             if st.button("Save linguist annotation", type="primary", key=f"lv_save_{insp_key_sfx}"):
-                total_saved = verified.save_cases([{
-                    "target_word": pick_w,
-                    "affix": rec["affix"],
-                    "immediate_base": rec["immediate_base"],
-                    "family_id": rec["family_id"],
-                    "status": verified.normalize_status(sel_lbl),
-                    "base_correct": b_ok,
-                    "remote_relatives_relevant": r_ok,
-                    "synchronically_valid": s_ok,
-                    "property_extracted_ok": p_ok,
-                    "observed_pron_reliable": o_ok,
-                    "genuine_competing_case": g_ok,
-                    "remote_verdicts": prev.get("remote_verdicts", ""),
-                    "reviewer": rev_name,
-                    "notes": rev_note,
-                }])
+                try:
+                    total_saved = verified.save_cases([{
+                        "target_word": pick_w,
+                        "affix": rec["affix"],
+                        "immediate_base": rec["immediate_base"],
+                        "family_id": rec["family_id"],
+                        "status": verified.normalize_status(sel_lbl),
+                        "base_correct": b_ok,
+                        "remote_relatives_relevant": r_ok,
+                        "synchronically_valid": s_ok,
+                        "property_extracted_ok": p_ok,
+                        "observed_pron_reliable": o_ok,
+                        "genuine_competing_case": g_ok,
+                        "remote_verdicts": prev.get("remote_verdicts", ""),
+                        "reviewer": rev_name,
+                        "notes": rev_note,
+                    }], expected=st.session_state[rev_key])
+                except (ValueError, OSError) as exc:
+                    st.error(str(exc))
+                    return
+                st.session_state[rev_key] = verified.revision(verified.CASE_PATH)
                 st.session_state["review_notice"] = f"Saved {pick_w} ({sel_lbl}). {total_saved} case reviews on file."
                 st.session_state.pop("cons_live_payload", None)
                 st.rerun()
@@ -2196,7 +2268,7 @@ def tab_discover():
     if not endings:
         md(ui.note("info", "Pick or type at least one ending"))
         return
-    targets = endings[:10]
+    targets = endings
     disc_mode = st.radio(
         "Evidence mode",
         ["Exploratory (all candidates, rejected excluded)", "Verified research (accepted relations only)"],
@@ -2205,7 +2277,7 @@ def tab_discover():
     )
     disc_verified_only = disc_mode.startswith("Verified")
     vstore = verified.load()
-    disc_key = (tuple(targets), lex.source, drop_amb, use_wikt_scan, disc_verified_only, len(vstore))
+    disc_key = (tuple(targets), lex.source, drop_amb, use_wikt_scan, disc_verified_only, verified.evidence_version())
     run_disc = st.button("Scan endings", type="primary", key="rundisc")
     disc_store = st.session_state.setdefault("disc_results", {})
     if run_disc or disc_key not in disc_store:
@@ -2228,7 +2300,7 @@ def tab_discover():
                 ),
             )
             s_ = discovery.summarize(rows, drop_amb)
-            local_backed = sum(1 for r in rows if r.base_evidence != "spelling")
+            local_backed = sum(1 for r in rows if r.base_evidence != "spelling" and not (drop_amb and r.ambiguous))
             summary.append({"Ending": "-" + e, "Words": s_["pairs"],
                             "Local base backed": local_backed,
                             "Remote voters backed": f"{s_['remote_backed']}/{s_['remote_total']}" if s_["remote_total"] else "0/0",
@@ -2296,6 +2368,9 @@ def _reference_word_for_speech(word: str):
             top = next((i for i, v in enumerate(digits, 1) if v == 1), 1)
             return w, digits, len(digits), top, f"{p1.source} + {p2.source} ({rel_kind})"
     p = pron.get(w)
+    if w.isalpha():
+        guide = pronounce_guide.build_sounds_like(w, lex=lex, wikt=wikt, pron=pron)
+        p = Pron(w, guide.stress, guide.source, guide.ipa_word)
     if p:
         d = p.digits
         top = next((i for i, v in enumerate(d, 1) if v == 1), 1)
@@ -2305,6 +2380,13 @@ def _reference_word_for_speech(word: str):
 
 def tab_audio():
     last = st.session_state.get("last_pred")
+    saved_log = config.DATA_DIR / "speaker_results.csv"
+    with st.expander("Optional local speaker log"):
+        st.caption("Only measurements and the speaker details you enter are saved. Use anonymous IDs. "
+                   "Audio is never stored in this file. On a shared server the file is shared.")
+        persist = st.checkbox("Also keep future saved results on this computer", value=False, key="persist_log")
+        if saved_log.is_file():
+            st.download_button("Download local speaker log", saved_log.read_bytes(), saved_log.name, "text/csv")
     md(ui.headline("Speak & Check",
                    "Record yourself saying any English word. Audio stays local unless you opt in to speech-to-text recognition."))
 
@@ -2313,9 +2395,14 @@ def tab_audio():
         rec = st.audio_input("Record with your microphone", key="mic_rec") if hasattr(st, "audio_input") else None
     with up_col:
         up = st.file_uploader("Or upload a WAV recording", type=["wav"], key="wavup")
-    src = rec or up
+    st.caption("Use localhost or HTTPS and allow microphone access in your browser. "
+               "Say one word in under six seconds. You can also upload a PCM WAV.")
+    src = rec if rec is not None else up
+    if rec is not None and up is not None:
+        source = st.radio("Check which recording?", ["Microphone", "WAV upload"], horizontal=True)
+        src = rec if source == "Microphone" else up
 
-    allow_stt = st.checkbox(
+    allow_stt = not offline and st.checkbox(
         "Auto-detect spoken word using external speech recognition (sends audio clip to Google Speech API; leave unchecked to keep audio 100% local)",
         value=False,
         key="stt_consent",
@@ -2327,11 +2414,23 @@ def tab_audio():
     speech_pbar = st.empty()
     if src is not None:
         raw_bytes = src.getvalue()
+        try:
+            x, sr = audio.read_wav_bytes(raw_bytes)
+        except ValueError as exc:
+            md(ui.note("warn", "Recording could not be read", str(exc)))
+            return
+        st.audio(raw_bytes, format="audio/wav")
+        peak, problem = audio.check_recording(x, sr)
+        if problem:
+            md(ui.note("warn", "Check recording", problem))
+            return
+        origin = "Microphone" if src is rec else "WAV upload"
+        st.caption(f"{origin} signal detected · {len(x)/sr:.2f} s · peak {peak:.0%} · {sr:,} Hz")
         h = hashlib.sha1(raw_bytes).hexdigest()
         if allow_stt:
             if st.session_state.get("_last_audio_hash") != h:
                 _slot_md(speech_pbar, ui.progress_bar(0.35, "Listening to your audio...", "Recognizing spoken word"))
-                heard = cached_transcribe(h, raw_bytes)
+                heard = audio.transcribe_wav_bytes(raw_bytes)
                 st.session_state["_last_audio_hash"] = h
                 st.session_state["_last_heard"] = heard
                 if heard:
@@ -2340,6 +2439,8 @@ def tab_audio():
                     st.rerun()
             else:
                 heard = st.session_state.get("_last_heard")
+            if not heard:
+                st.caption("Could not recognize a word. Type it below to check stress locally or record again.")
     _slot_clear(speech_pbar)
 
     typed_word = st.text_input(
@@ -2355,7 +2456,12 @@ def tab_audio():
                    "WordKin recognized this word and updated all tabs."))
 
     active_word = typed_word or heard
-    use_family_model = bool(last and ((not typed_word and not heard) or (active_word == last.get("word"))))
+    selected = st.session_state.get("selected_reading")
+    if not selected or selected.word.lower() != active_word:
+        selected = None
+    use_family_model = bool(last and not active_word)
+    if last and active_word and active_word == last.get("word"):
+        use_family_model = st.checkbox("Compare with the word-family prediction", value=False)
     if use_family_model:
         label = last["label"]
         probs = last["probs"]
@@ -2365,7 +2471,13 @@ def tab_audio():
         pred_source = "Word-family model prediction"
         relatives = last.get("relatives", [])
     elif active_word:
-        label, ref_digits, n_syl, top_pred, pred_source = _reference_word_for_speech(active_word)
+        if selected:
+            ref_digits = selected.stress
+            label, n_syl = active_word, len(ref_digits)
+            top_pred = ref_digits.index(1) + 1
+            pred_source = f"Word Explorer /{selected.ipa_word}/"
+        else:
+            label, ref_digits, n_syl, top_pred, pred_source = _reference_word_for_speech(active_word)
         probs = None
         pred_source = f"Dictionary / baseline reference ({pred_source})"
         relatives = families.build_family(active_word, lex, wikt, limit=8, mode="auto",
@@ -2377,6 +2489,8 @@ def tab_audio():
     word_for_syl = active_word or (last.get("word") if last else "") or label
     if use_family_model and last and last.get("syl_parts"):
         syl_parts = list(last["syl_parts"])
+    elif selected and not use_family_model:
+        syl_parts = list(selected.syllables)
     else:
         parts = [t for t in word_for_syl.replace("-", " ").split() if t]
         if len(parts) == 2 and n_syl:
@@ -2407,7 +2521,6 @@ def tab_audio():
 
     audio_pbar = st.empty()
     _slot_md(audio_pbar, ui.progress_bar(0.33, "Reading audio waveform...", "Decoding PCM samples"))
-    x, sr = audio.read_wav_bytes(raw_bytes)
     if n_syl < 2:
         _slot_clear(audio_pbar)
         md(ui.note("info", f"'{label}' has 1 syllable", "Stress comparison applies to words with 2 or more syllables."))
@@ -2419,6 +2532,7 @@ def tab_audio():
     for w in res.warnings:
         md(ui.note("warn", w))
     if res.position is None:
+        st.caption("Inconclusive. Record again before comparing stress.")
         return
 
     matched = (res.position == top_pred)
@@ -2481,6 +2595,15 @@ def tab_audio():
                 "model_prob": round(p_model, 3) if p_model is not None else None,
                 "known_relatives": ";".join(known),
             })
+            if persist:
+                saved_log.parent.mkdir(parents=True, exist_ok=True)
+                row = st.session_state["log"][-1]
+                with saved_log.open("a", encoding="utf-8", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=list(row))
+                    if stream.tell() == 0:
+                        writer.writeheader()
+                    writer.writerow(row)
+                st.caption("Saved measurements in data/speaker_results.csv.")
         log = st.session_state.get("log", [])
         if log:
             ldf = pd.DataFrame(log)

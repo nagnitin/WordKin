@@ -145,7 +145,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
                     try {
                         $stream = & $awaitFn ($winrt.SynthesizeSsmlToStreamAsync([string]$item.ssml))
                     } catch {
-                        $stream = & $awaitFn ($winrt.SynthesizeTextToStreamAsync([string]$item.text))
+                        throw
                     }
                 } else {
                     $stream = & $awaitFn ($winrt.SynthesizeTextToStreamAsync([string]$item.text))
@@ -173,9 +173,7 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
                         try {
                             $sapi.SpeakSsml([string]$item.ssml)
                         } catch {
-                            $ms.SetLength(0)
-                            $vis.Clear()
-                            $sapi.Speak([string]$item.text)
+                            throw
                         }
                     } else {
                         $sapi.Speak([string]$item.text)
@@ -214,6 +212,17 @@ def _stop_proc() -> None:
         _PROC = None
 
 
+def _worker_line(proc, timeout=8):
+    """A silent Windows speech process must not block the Streamlit session."""
+    timer = threading.Timer(timeout, proc.kill)
+    timer.daemon = True
+    timer.start()
+    try:
+        return proc.stdout.readline()
+    finally:
+        timer.cancel()
+
+
 def _ensure_worker() -> Optional[subprocess.Popen]:
     global _PROC, _DISABLED
     if _DISABLED or sys.platform != "win32" or os.environ.get("VBX_DISABLE_SAPI") == "1":
@@ -232,7 +241,7 @@ def _ensure_worker() -> Optional[subprocess.Popen]:
             creationflags=creationflags,
         )
         assert proc.stdout is not None
-        ready = proc.stdout.readline().strip()
+        ready = _worker_line(proc).strip()
         if ready != "READY":
             _DISABLED = True
             try:
@@ -253,9 +262,9 @@ def _call_worker(payload: dict) -> Optional[dict]:
         if proc is None or proc.stdin is None or proc.stdout is None:
             return None
         try:
-            proc.stdin.write(json.dumps(payload, ensure_ascii=False) + "\n")
+            proc.stdin.write(json.dumps(payload, ensure_ascii=True) + "\n")
             proc.stdin.flush()
-            raw = proc.stdout.readline()
+            raw = _worker_line(proc)
             if not raw:
                 _stop_proc()
                 return None
@@ -330,7 +339,7 @@ def _expand_sapi_events(vis_list: Sequence[dict]) -> Tuple[List[dict], float, fl
     last_ev = non_zero[-1]
     last_end = float(last_ev["t"]) + max(40.0, float(last_ev.get("d", 80.0)))
     for ev in vis_list:
-        if int(ev.get("v", 0)) == 0 and float(ev["t"]) > first_t:
+        if int(ev.get("v", 0)) == 0 and float(ev["t"]) > float(last_ev["t"]):
             last_end = float(ev["t"])
             break
 
@@ -518,7 +527,7 @@ def _pack_wav_envelope_clip(
     if align_syls and n_syls >= 2 and active.size >= n_syls * 4:
         a0, a1 = int(active[0]), int(active[-1]) + 1
         db = 20.0 * np.log10(rms[a0:a1])
-        sm = np.convolve(db, np.ones(5) / 5.0, mode="same")
+        sm = np.convolve(np.pad(db, 2, mode="edge"), np.ones(5) / 5.0, mode="valid")
         minsep = max(3, int(0.075 / (hop / sr)))
         cand = [k for k in range(1, len(sm) - 1) if sm[k] >= sm[k - 1] and sm[k] > sm[k + 1]]
         peaks: List[int] = []
@@ -568,12 +577,29 @@ def _pack_wav_envelope_clip(
         raw_durs = [_VDUR.get(v, 100.0) * (v_scale if v in _VOWEL_VIS else 1.0) for v in seq]
         d_tot = max(1.0, sum(raw_durs))
         cur = s0
-        span = max(30.0, s1 - s0)
+        span = max(0.0, s1 - s0)
+        # Anchor the vowel opening to a strong acoustic frame within this syllable.
+        vowels = [i for i, v in enumerate(seq) if v in _VOWEL_VIS]
+        if vowels and span > 60:
+            a = max(0, int((s0 + trim_start - 10) / hop_ms))
+            b = min(len(rms), int((s1 + trim_start - 10) / hop_ms))
+            if b > a:
+                peak = (a + int(np.argmax(rms[a:b]))) * hop_ms + 10 - trim_start
+                mid = (sum(raw_durs[:vowels[0]]) + sum(raw_durs[vowels[0]:vowels[-1]+1]) / 2) / d_tot
+                target = 0.5 * mid + 0.5 * min(.8, max(.2, (peak - s0) / span))
+                def warp(u):
+                    return u * target / mid if u <= mid else target + (u-mid) * (1-target) / (1-mid)
+                edges = np.cumsum([0.0] + raw_durs) / d_tot
+                raw_durs = np.diff([warp(u) for u in edges]) * d_tot
         for v, rd in zip(seq, raw_durs):
             d = span * (rd / d_tot)
             if v in _VOWEL_VIS:
                 keys.append({"t": round(cur + d * 0.28, 1), "vis": v, "syl": syl_idx})
                 keys.append({"t": round(cur + d * 0.72, 1), "vis": v, "syl": syl_idx})
+            elif v == "bilabial":
+                # Hold the lip closure for /p b m/ across more than one display frame.
+                for fraction in (0.1, 0.85):
+                    keys.append({"t": round(cur + d * fraction, 1), "vis": v, "syl": syl_idx})
             else:
                 keys.append({"t": round(cur + d * 0.45, 1), "vis": v, "syl": syl_idx})
             cur += d
@@ -641,7 +667,13 @@ def synthesize_card_audio(
 
     resp = _call_worker({"lang": bcp47, "items": items})
     if not resp or len(resp.get("items") or []) < 1:
-        return None
+        from . import local_voice
+        try:
+            resp = local_voice.synthesize(word, bcp47, syllables, ipa_syllables, st_list, _encode_pcm)
+        except (ImportError, OSError, AttributeError):
+            return None
+        if not resp:
+            return None
     raw_items = resp["items"]
     word_clip = _pack_clip(raw_items[0], visemes, st_list, align_syls=True)
     syl_clips = [

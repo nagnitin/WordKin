@@ -1181,6 +1181,7 @@ def build_enriched_corpus(
     verified_case_store: Optional[Dict[str, dict]] = None,
     zipf_fn: Optional[Callable[[str], Optional[float]]] = None,
     seed: int = 42,
+    candidate_store: Optional[dict] = None,
 ) -> Dict[str, object]:
     """Scan all affixes once, build ONE global family graph, and assign leak-free splits.
 
@@ -1199,7 +1200,7 @@ def build_enriched_corpus(
 
     for af in affixes:
         rows = discovery.scan_affix(
-            lex, af, feature, wikt=wikt, morphy=morphy, celex=celex, verified_store=rel_store
+            lex, af, feature, wikt=wikt, morphy=morphy, celex=celex, verified_store=rel_store, candidate_store=candidate_store
         )
         raw_rows_by_af[af] = rows
         r_by_d = {r.derivative: r for r in rows}
@@ -1843,6 +1844,18 @@ def predict_arbitrary_word(
                 rem_candidates.append(r)
                 rem_rel_map[r] = fam_a.relationship.get(r, "orthographic")
                 rem_src_map[r] = fam_a.provenance.get(r, fam_a.method)
+
+    links = verified.load_relationship_candidates()
+    for target, relative in links:
+        if target == cleaned and relative not in (base_w, cleaned):
+            decision = verified.link_status(links, cleaned, base_w or "", relative)
+            if decision == "rejected" and relative in rem_candidates:
+                rem_candidates.remove(relative)
+            if decision == "accepted" and verified.status_of(base_w or "", relative, verified_rel_store or {}) != "rejected":
+                if relative not in rem_candidates:
+                    rem_candidates.insert(0, relative)
+                rem_src_map[relative] = "verified"
+                rem_rel_map[relative] = "morphological"
 
     # Also catch spelling-variant twin leaks wrt base+affix
     if base_w and surf_af:

@@ -396,7 +396,14 @@ def _respell_arpabet_syl(onset: List[str], v_base: str, st: int, coda: List[str]
     return chunk, shape, (vis or [_VOWEL_SHAPE_TO_VISEME.get(shape, "uh")]), ipa_syl
 
 
-def _split_ipa_syllables(clean_ipa: str) -> Optional[List[Tuple[int, str]]]:
+def _readable(chunk: str) -> str:
+    # Keep standalone "eye", but avoid "leye-t" and "teyem".
+    chunk = re.sub(r"ih(ng|z|p|k)$", r"i\1", chunk)
+    chunk = re.sub(r"^([a-z]+)eye([bmndkv])$", r"\1i\2e", chunk)
+    return re.sub(r"(?<=[a-z])eye", "igh", chunk)
+
+
+def _split_ipa_syllables(clean_ipa: str, vowel_stress: bool = False) -> Optional[List[Tuple[int, str]]]:
     """Syllabify dotted or undotted IPA using explicit marks plus English maximal-onset splitting."""
     # Strip tie bars (t͡ʃ -> tʃ, d͡ʒ -> dʒ) and non-segmental length/aspiration modifiers
     s = clean_ipa.replace("\u0361", "").replace("\u035c", "")
@@ -408,11 +415,11 @@ def _split_ipa_syllables(clean_ipa: str) -> Optional[List[Tuple[int, str]]]:
     while i < len(s):
         ch = s[i]
         if ch == "ˈ":
-            pend_st, pend_brk = 1, True
+            pend_st, pend_brk = 1, not vowel_stress
             i += 1
             continue
         if ch == "ˌ":
-            pend_st, pend_brk = 2, True
+            pend_st, pend_brk = 2, not vowel_stress
             i += 1
             continue
         if ch in (".", "-", " "):
@@ -447,6 +454,8 @@ def _split_ipa_syllables(clean_ipa: str) -> Optional[List[Tuple[int, str]]]:
         elif ch in _IPA_CONS:
             tokens.append(("C", ch, pend_st, pend_brk))
             pend_st, pend_brk = 0, False
+        else:
+            return None
         i += 1
 
     v_idx = [k for k, t in enumerate(tokens) if t[0] == "V"]
@@ -484,8 +493,16 @@ def _split_ipa_syllables(clean_ipa: str) -> Optional[List[Tuple[int, str]]]:
 
 def _parse_ipa_to_guide(word: str, ipa: str, accent_label: str, bcp47: str, source: str) -> Optional[SoundsLikeGuide]:
     """Convert an IPA transcription string into clean 'Sounds like' syllable respelling & visemes."""
-    clean = re.sub(r"\([^)]*\)", "", ipa.strip().strip("/[]"))
-    raw_syls = _split_ipa_syllables(clean)
+    clean = pronounce.first_ipa(ipa)
+    # eSpeak places stress immediately before the vowel, even after an onset.
+    estimated = source == "Estimated by eSpeak NG"
+    if bcp47 == "en-US":
+        clean = re.sub(r"o(?![ʊːɪ])", "oʊ", clean)
+    if estimated and word.lower().endswith("ing") and clean.endswith("ɪŋ"):
+        clean = clean[:-2] + ".ɪŋ"
+        if word.lower().endswith(("maxxing", "maxing")):
+            clean = re.sub(r"(m[ˈˌ]?æks\.ɪŋ)$", r".\1", clean)
+    raw_syls = _split_ipa_syllables(clean, vowel_stress=estimated)
     if not raw_syls:
         return None
     digits = [st for st, _seg in raw_syls]
@@ -494,6 +511,10 @@ def _parse_ipa_to_guide(word: str, ipa: str, accent_label: str, bcp47: str, sour
     elif 1 not in digits:
         digits[0] = 1
 
+    # In multi-part dictionary transcriptions keep the last primary beat.
+    if digits.count(1) > 1:
+        last = len(digits) - 1 - digits[::-1].index(1)
+        digits = [2 if st == 1 and i != last else st for i, st in enumerate(digits)]
     chunks, shapes, visemes, ipa_syls = [], [], [], []
     for _st, seg in raw_syls:
         out_txt = []
@@ -533,12 +554,13 @@ def _parse_ipa_to_guide(word: str, ipa: str, accent_label: str, bcp47: str, sour
         txt = "".join(out_txt) or "uh"
         if seg and seg[0] in ("p", "b", "m") and sh == "mid":
             sh = "bilabial"
-        chunks.append(txt)
+        chunks.append(_readable(txt))
         shapes.append(sh)
         visemes.append(vis_seq or [_VOWEL_SHAPE_TO_VISEME.get(sh, "uh")])
-        base_isyl = re.sub(r"([iɑɔuɜ])(?!ː)", r"\1ː", seg) if seg else "ə"
+        base_isyl = re.sub(r"([iɑɔuɜ])(?![ːɪ])", r"\1ː", seg) if seg else "ə"
         _tags = _ACCENT_META.get(accent_label, ("en-US", ()))[1]
-        if not any(t.lower() in source.lower() for t in _tags):
+        source_tags = source.partition("(")[2].rstrip(")").lower().split(", ")
+        if not any(t.lower() in source_tags for t in _tags):
             base_isyl = _apply_dialect_ipa(base_isyl, bcp47)
         ipa_syls.append(base_isyl)
 
@@ -563,8 +585,8 @@ def _match_wikt_ipa(entries: Sequence[dict], target_tags: Tuple[str, ...], allow
         for e in entries or []:
             for it in e.get("ipa") or []:
                 ipa = it.get("ipa") or ""
-                itags = " ".join(it.get("tags") or []).lower()
-                if tlow in itags and ipa and "-" not in ipa.strip("/[]"):
+                itags = {t.lower().replace(" ", "-") for t in it.get("tags") or []}
+                if tlow.replace(" ", "-") in itags and ipa and "-" not in ipa.strip("/[]"):
                     return ipa, f"Wiktionary IPA ({', '.join(it.get('tags') or [tag])})"
     if allow_untagged:
         for e in entries or []:
@@ -602,7 +624,7 @@ def _lookup_word_phones(word: str, lex, pron, bcp47: str) -> Optional[List[str]]
         pr = pron.get(word)
         if pr and getattr(pr, "detail", "") and any(ch in pr.detail for ch in "012"):
             toks = pr.detail.split()
-            if any(t[-1] in "012" for t in toks):
+            if all(re.fullmatch(r"[A-Z]+[012]?", t) for t in toks) and any(t[-1] in "012" for t in toks):
                 return toks
         if getattr(pron, "use_g2p", False) and hasattr(pron, "_predict"):
             pred = pron._predict(word)
@@ -633,6 +655,29 @@ def _merge_constituent_syls(
         boundaries.append((idx, len(all_syls)))
         all_syls.extend(psyls)
     return all_syls, boundaries
+
+
+def variants(word, accent_label, default, lex, wikt=None, live_ipa=None):
+    """Offer usable dictionary readings without inventing part-of-speech labels."""
+    from .lexicon import Lexicon
+    locale, tags = _ACCENT_META[accent_label]
+    choices = {default.ipa_word: default}
+    key = word.lower()
+    for phones in lex.entries.get(key, []):
+        one = Lexicon({key: [phones]}, "CMUdict")
+        guide = build_sounds_like(word, accent_label, lex=one)
+        choices.setdefault(guide.ipa_word, guide)
+    entries = list(wikt.lookup(key) or []) if wikt else []
+    entries.append({"ipa": live_ipa or []})
+    for entry in entries:
+        for item in entry.get("ipa", []):
+            if item.get("tags") and not _match_wikt_ipa([{"ipa": [item]}], tags):
+                continue
+            source = "Dictionary variant" + (" (" + ", ".join(item["tags"]) + ")" if item.get("tags") else "")
+            guide = _parse_ipa_to_guide(word, item.get("ipa") or "", accent_label, locale, source)
+            if guide:
+                choices.setdefault(guide.ipa_word, guide)
+    return list(choices.values())
 
 
 def build_sounds_like(
@@ -672,6 +717,13 @@ def build_sounds_like(
             if parsed:
                 return parsed
 
+    if override_stress_idx is None and not constituent_words:
+        # Common initialisms can also be ordinary dictionary words.
+        initialisms = {"ai": "ˌeɪ.ˈaɪ", "gpt": "ˌdʒiː.piː.ˈtiː", "chatgpt": "ˌtʃæt.dʒiː.piː.ˈtiː",
+                       "llm": "ˌɛl.ɛl.ˈɛm", "api": "ˌeɪ.piː.ˈaɪ", "vr": "ˌviː.ˈɑɹ"}
+        if low in initialisms:
+            return _parse_ipa_to_guide(w, initialisms[low], accent_label, bcp47, "Letter names")
+
     # 2. CMUdict / G2P ARPABET (preserving per-word syllable boundaries for compounds/merges)
     syl_tuples: Optional[List[Tuple[List[str], str, int, List[str]]]] = None
     word_bounds: List[Tuple[int, int]] = []
@@ -702,7 +754,7 @@ def build_sounds_like(
         chunks, digits, shapes, visemes, ipa_syls = [], [], [], [], []
         for onset, v_base, st, coda in syl_tuples:
             chunk, shape, vis, isyl = _respell_arpabet_syl(onset, v_base, st, coda, bcp47)
-            chunks.append(chunk)
+            chunks.append(_readable(chunk))
             digits.append(st)
             shapes.append(shape)
             visemes.append(vis)
@@ -720,6 +772,14 @@ def build_sounds_like(
             ipa_word=_format_ipa_word(ipa_syls, digits),
             ipa_syllables=ipa_syls,
         )
+
+    if override_stress_idx is None and not constituent_words:
+        from .local_voice import estimate_ipa
+        ipa = estimate_ipa(w, bcp47)
+        if ipa:
+            estimated = _parse_ipa_to_guide(w, ipa, accent_label, bcp47, "Estimated by eSpeak NG")
+            if estimated:
+                return estimated
 
     # 3. Clean syllable fallback for coined/built words without full phoneme transcription
     syls = list(fallback_syllables) if fallback_syllables else syllables.syllabify_word(low, max(1, pronounce._ortho_syllables(low)))

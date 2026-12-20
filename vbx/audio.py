@@ -37,7 +37,13 @@ def read_wav_bytes(data: bytes) -> Tuple[np.ndarray, int]:
     try:
         with wave.open(io.BytesIO(data), "rb") as w:
             sr, ch, width, n = w.getframerate(), w.getnchannels(), w.getsampwidth(), w.getnframes()
+            if n > sr * MAX_SECONDS:
+                raise ValueError(f"Record just one word, up to {MAX_SECONDS:g} seconds.")
+            if sr > 96000 or ch > 8:
+                raise ValueError("Use a mono or stereo WAV at 16–96 kHz.")
             raw = w.readframes(n)
+            if len(raw) != n * ch * width:
+                raise ValueError("Incomplete WAV. Record the word again.")
     except (wave.Error, EOFError) as e:
         raise ValueError(f"Could not read this as a PCM WAV file ({e}). "
                          "Record or export 16-bit PCM WAV.") from e
@@ -59,6 +65,19 @@ def read_wav_bytes(data: bytes) -> Tuple[np.ndarray, int]:
     if sr < 8000:
         raise ValueError(f"Sample rate {sr} Hz is too low. Use at least 16000 Hz.")
     return x, sr
+
+
+def check_recording(x: np.ndarray, sr: int) -> Tuple[float, str]:
+    """Return peak level (0–1) and a blocking warning, if any."""
+    if x.size < 0.15 * sr or not np.isfinite(x).all():
+        return 0.0, "Clip too short. Start recording before you speak."
+    levels = np.abs(x - np.mean(x))
+    peak = float(np.max(levels))
+    if peak < 0.01 or np.count_nonzero(levels > 0.005) < 0.015 * sr:
+        return peak, "Almost silent. Check your input device and move closer to the microphone."
+    if np.mean(np.abs(x) > 0.98) > 0.01:
+        return peak, "Audio is clipping. Move back or lower your microphone level."
+    return peak, ""
 
 
 def _frames(x: np.ndarray, size: int, hop: int) -> np.ndarray:
@@ -87,7 +106,8 @@ def _pitch(frame: np.ndarray, sr: int, fmin: float = 70.0, fmax: float = 400.0) 
 def _smooth(v: np.ndarray, n: int) -> np.ndarray:
     if n <= 1:
         return v
-    return np.convolve(v, np.ones(n) / n, mode="same")
+    padded = np.pad(v, (n // 2, (n - 1) // 2), mode="edge")
+    return np.convolve(padded, np.ones(n) / n, mode="valid")
 
 
 def detect_stress(x: np.ndarray, sr: int, n_syllables: int) -> StressResult:
@@ -139,6 +159,9 @@ def detect_stress(x: np.ndarray, sr: int, n_syllables: int) -> StressResult:
     good = [p for p in peaks if prominence(p) >= 3.0]
     if len(good) > n_syllables:
         good = sorted(sorted(good, key=lambda j: -prominence(j))[:n_syllables])
+    if not good or np.ptp(seg) < 4.0:
+        res.warnings.append("Inconclusive. No clear syllable peaks. Record one word away from background noise.")
+        return res
     if len(good) == n_syllables:
         cuts = [0] + [int(g1 + np.argmin(seg[g1:g2 + 1])) for g1, g2 in zip(good[:-1], good[1:])] + [len(seg)]
     else:
@@ -173,14 +196,18 @@ def detect_stress(x: np.ndarray, sr: int, n_syllables: int) -> StressResult:
         semis = [12 * np.log2((v if v is not None else mean_f0) / 100.0) for v in f0]
         zs = zs + z(semis, 1.5)
     else:
-        res.warnings.append("Pitch could not be tracked reliably; using energy and duration only.")
+        if not any(v is not None for v in f0):
+            res.warnings.append("Inconclusive. No voiced syllables detected. Please record again.")
+            return res
+        res.warnings.append("Pitch could not be tracked reliably. Using energy and duration only.")
     order = np.argsort(-zs)
     res.position = int(order[0]) + 1
     res.scores = [float(v) for v in zs]
     res.syllables = rows
     res.confidence = float(zs[order[0]] - zs[order[1]])
     if res.confidence < 0.5:
-        res.warnings.append("Low confidence: the two strongest syllables are close. "
+        res.position = None
+        res.warnings.append("Inconclusive. Low confidence: the two strongest syllables are close. "
                             "Repeat the recording or check by ear.")
     return res
 
@@ -190,6 +217,7 @@ def transcribe_wav_bytes(data: bytes) -> Optional[str]:
     try:
         import speech_recognition as sr  # type: ignore
         rec = sr.Recognizer()
+        rec.operation_timeout = 6
         with sr.AudioFile(io.BytesIO(data)) as src:
             audio_data = rec.record(src)
         text = rec.recognize_google(audio_data, language="en-US")

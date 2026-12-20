@@ -214,6 +214,7 @@ def scan_affix(
     include_related: bool = False,
     seed: int = 0,
     progress: Optional[Callable[[float, str], None]] = None,
+    candidate_store: Optional[dict] = None,
 ) -> List[Row]:
     """Scan all matching derivatives in the lexicon without alphabetical truncation bias."""
     affix = affix.lower().strip()
@@ -223,6 +224,7 @@ def scan_affix(
     words = sorted(lex.entries)
     total = max(1, len(words))
     step = max(250, total // 40)
+    links = verified.load_relationship_candidates() if candidate_store is None else candidate_store
     fam_mode = "all_dictionary" if (verified_only or wikt or morphy or celex) else "spelling"
 
     for idx, d in enumerate(words):
@@ -250,8 +252,14 @@ def scan_affix(
             verified_only=verified_only,
         )
         remote, src, srcs_all, ver_map, rel_map = [], {}, {}, {}, {}
-        for r in fam.relatives:
-            if r in (d, base):
+        candidates = list(fam.relatives)
+        for target, relative in links:
+            if target == d and verified.link_status(links, d, base, relative) == "accepted":
+                if verified.status_of(base, relative, verified_store or {}) != "rejected" and relative not in candidates:
+                    candidates.append(relative)
+        for r in candidates:
+            decision = verified.link_status(links, d, base, r)
+            if decision == "rejected" or r in (d, base):
                 continue
             rv = lex.feature(r, feature)
             if rv is not None:
@@ -263,9 +271,9 @@ def scan_affix(
                     elif not r_shift and shift and 1 <= rv + shift <= n_new and not r.startswith(d[: max(1, shift + 1)]):
                         rv = rv + shift
                 remote.append((r, rv))
-                src[r] = fam.provenance.get(r, "spelling")
+                src[r] = "verified" if decision == "accepted" else fam.provenance.get(r, "spelling")
                 srcs_all[r] = fam.sources.get(r, [src[r]])
-                ver_map[r] = fam.verification.get(r, "unreviewed")
+                ver_map[r] = decision if decision != "unreviewed" else fam.verification.get(r, "unreviewed")
                 rel_map[r] = fam.relationship.get(r, "orthographic" if src[r] == "spelling" else "morphological")
         split = any(v != bv for _, v in remote)
         if not split:
@@ -300,7 +308,7 @@ def summarize(rows: List[Row], drop_ambiguous: bool = False) -> Dict[str, int]:
             if r.remote_src.get(w, "spelling") != "spelling":
                 remote_backed += 1
     out = {
-        "pairs": len(rows), "split": 0, "local": 0, "remote": 0, "neither": 0,
+        "pairs": sum(not drop_ambiguous or not r.ambiguous for r in rows), "split": 0, "local": 0, "remote": 0, "neither": 0,
         "ambiguous": sum(r.ambiguous for r in rows),
         "remote_backed": remote_backed, "remote_total": remote_total,
     }

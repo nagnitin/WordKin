@@ -195,8 +195,8 @@ def build_family(
     # Apply researcher verification store
     if verified_store:
         raw_rel, _rejected = verified.apply(word, raw_rel, verified_store)
-        if verified_only:
-            raw_rel = [r for r in raw_rel if verified.status_of(word, r, verified_store) == "accepted"]
+    if verified_only:
+        raw_rel = [r for r in raw_rel if verified.status_of(word, r, verified_store or {}) == "accepted"]
 
     fam.relatives = raw_rel[:limit]
     for r in fam.relatives:
@@ -209,3 +209,11 @@ def build_family(
     if not fam.relatives:
         fam.notes.append("No relatives found in the dictionary; prediction uses the starting word and sound-pattern preference.")
     return fam
+
+def needs_review(base, relative, source):
+    """Flag weak evidence for inspection, never infer a human judgment."""
+    from difflib import SequenceMatcher
+    if source == "verified":
+        return False
+    common = SequenceMatcher(None, base.lower(), relative.lower()).find_longest_match()
+    return source == "spelling" or common.size < max(min(4, len(base), len(relative)), 0.60 * min(len(base), len(relative)))

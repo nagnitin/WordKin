@@ -32,9 +32,21 @@ _PENULT_SUFFIXES = ("tion", "sion", "ic", "ical", "ics", "ious", "eous", "ian", 
 _ANTEPENULT_SUFFIXES = ("ate", "ize", "ise", "ous", "able", "ible", "ary", "ory")
 
 
+def first_ipa(ipa: str) -> str:
+    """Keep one transcription when a dictionary also lists narrow variants."""
+    match = re.search(r"/([^/]+)/|\[([^\]]+)\]", ipa)
+    value = (match.group(1) or match.group(2)) if match else ipa
+    value = re.split(r"[~,;～]", value, maxsplit=1)[0].strip()
+    if value.startswith("-") or value.endswith("-"):
+        return ""
+    value = re.sub(r"\([^)]*\)", "", value)
+    return (value.replace("ɫ", "l").replace("ɐɪ", "aɪ").replace("ɐʊ", "aʊ")
+            .replace("ɐ", "ʌ").translate(str.maketrans("", "", "̥̯ʰˠ̃͜͡")))
+
+
 def ipa_stress_digits(ipa: str) -> Optional[List[int]]:
     """IPA string -> stress digit per syllable (1 main, 2 secondary, 0 none), or None if unclear."""
-    s = re.sub(r"\([^)]*\)", "", ipa.strip().strip("/[]"))
+    s = first_ipa(ipa)
     if not s or " " in s.strip():
         return None
     digits: List[int] = []

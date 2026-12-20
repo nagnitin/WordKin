@@ -27,6 +27,11 @@ from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple, Union
 
 from . import config
 
+import hashlib
+import sqlite3
+from contextlib import closing
+from functools import wraps
+
 PATH = config.DATA_DIR / "verified_relations.csv"
 FIELDS = ["base", "relative", "ending", "status", "note", "reviewer"]
 STATUSES = ("unreviewed", "accepted", "rejected", "uncertain", "needs_investigation", "needs_review")
@@ -107,8 +112,6 @@ def load(path: Path = PATH) -> Dict[Tuple[str, str], dict]:
                     out[(r["base"].lower(), r["relative"].lower())] = r
     except FileNotFoundError:
         pass
-    except Exception:  # noqa: BLE001
-        return {}
     return out
 
 
@@ -117,6 +120,36 @@ def status_of(base: str, relative: str, store: Dict[Tuple[str, str], dict]) -> s
     return normalize_status(raw)
 
 
+def revision(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else "empty"
+
+
+def evidence_version():
+    return tuple(revision(p) for p in (PATH, CASE_PATH, RELATION_CANDIDATE_PATH))
+
+
+def _serialized(default_path):
+    """Serialize read/merge/write across processes. Archive the previous CSV locally."""
+    def decorate(fn):
+        @wraps(fn)
+        def save_locked(entries, path=default_path, *, expected=None):
+            path = Path(path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with closing(sqlite3.connect(path.parent / "review_history.sqlite", timeout=10)) as db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute("CREATE TABLE IF NOT EXISTS versions(file TEXT, saved TEXT, contents BLOB)")
+                if expected is not None and revision(path) != expected:
+                    raise ValueError("Reviews changed while editing. Reload the latest decisions and reconcile your changes.")
+                if path.exists():
+                    db.execute("INSERT INTO versions VALUES (?,datetime('now'),?)", (path.name, path.read_bytes()))
+                result = fn(entries, path)
+                db.commit()
+                return result
+        return save_locked
+    return decorate
+
+
+@_serialized(PATH)
 def save(entries: Iterable[dict], path: Path = PATH) -> int:
     """Merge reviewed entries into the file. 'unreviewed' removes an entry. Returns rows written."""
     store = load(path)
@@ -130,11 +163,7 @@ def save(entries: Iterable[dict], path: Path = PATH) -> int:
             row["status"] = st
             store[key] = row
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        w.writeheader()
-        for r in store.values():
-            w.writerow({k: r.get(k, "") for k in FIELDS})
+    _write_reviews(path, FIELDS, store.values())
     return len(store)
 
 
@@ -183,16 +212,17 @@ def case_status(target_word: str, case_store: Dict[str, dict]) -> str:
 
 
 def is_case_verified(target_word: str, case_store: Dict[str, dict]) -> bool:
-    """True strictly when linguist status is Accepted and no core linguistic check failed ('no')."""
+    """Require explicit acceptance and six affirmative answers."""
     row = (case_store or {}).get(target_word.strip().lower())
     if not row or normalize_status(row.get("status")) != "accepted":
         return False
     for chk in CASE_CHECK_FIELDS:
-        if (row.get(chk) or "").strip().lower() == "no":
+        if (row.get(chk) or "").strip().lower() != "yes":
             return False
     return True
 
 
+@_serialized(CASE_PATH)
 def save_cases(entries: Iterable[dict], path: Path = CASE_PATH) -> int:
     """Merge case-level linguist reviews into CSV. Returns total rows persisted."""
     store = load_cases(path)
@@ -235,6 +265,7 @@ def load_relationship_candidates(path: Path = RELATION_CANDIDATE_PATH) -> Dict[T
     return out
 
 
+@_serialized(RELATION_CANDIDATE_PATH)
 def save_relationship_candidates(entries: Iterable[dict], path: Path = RELATION_CANDIDATE_PATH) -> int:
     """Merge candidate-relationship annotations into CSV. Returns persisted count."""
     store = load_relationship_candidates(path)
@@ -276,7 +307,10 @@ def _review_rows(csv_data, keys, decision):
         if decision == "status":
             for field in CASE_CHECK_FIELDS:
                 row[field] = row.get(field, "").strip().lower()
-                if row[field] not in ("", "yes", "no", "uncertain"):
+                allowed = {"", "yes", "no", "uncertain"}
+                if field == "remote_relatives_relevant":
+                    allowed.add("partial")
+                if row[field] not in allowed:
                     raise ValueError(f"Invalid {field} at line {reader.line_num}")
         seen.add(key)
         rows.append(row)
@@ -285,13 +319,13 @@ def _review_rows(csv_data, keys, decision):
     return rows
 
 
-def import_case_csv(csv_data: Union[str, bytes], path: Path = CASE_PATH) -> int:
-    return save_cases(_review_rows(csv_data, ("target_word",), "status"), path)
+def import_case_csv(csv_data: Union[str, bytes], path: Path = CASE_PATH, *, expected=None) -> int:
+    return save_cases(_review_rows(csv_data, ("target_word",), "status"), path, expected=expected)
 
 
-def import_relationship_csv(csv_data: Union[str, bytes], path: Path = RELATION_CANDIDATE_PATH) -> int:
+def import_relationship_csv(csv_data: Union[str, bytes], path: Path = RELATION_CANDIDATE_PATH, *, expected=None) -> int:
     rows = _review_rows(csv_data, ("derived_word", "remote_relative"), "reviewer_decision")
-    return save_relationship_candidates(rows, path)
+    return save_relationship_candidates(rows, path, expected=expected)
 
 
 def export_relationship_template(
@@ -339,24 +373,16 @@ def verified_family_ids(
     case_store: Optional[Dict[str, dict]] = None,
     candidate_store: Optional[Dict[Tuple[str, str], dict]] = None,
 ) -> Set[str]:
-    """Return canonical family_ids that have at least one human-Accepted verification."""
-    cs = case_store or {}
-    rs = candidate_store or {}
-    fids: Set[str] = set()
-    for rec in records:
-        tw = str(rec.get("target_word", "")).strip().lower()
-        fid = str(rec.get("family_id", ""))
-        if not fid:
-            continue
-        if is_case_verified(tw, cs):
-            fids.add(fid)
-            continue
-        for rr in (rec.get("remote_relatives") or []):
-            cand = rs.get((tw, str(rr).strip().lower()))
-            if cand and normalize_status(cand.get("reviewer_decision")) == "accepted":
-                fids.add(fid)
-                break
-    return fids
+    """A link decision alone cannot verify an entire case or family."""
+    return {r["family_id"] for r in records if r.get("family_id")
+            and is_case_verified(r["target_word"], case_store or {})}
+
+
+def link_status(candidates, target, base, relative):
+    row = candidates.get((target.lower(), relative.lower()), {})
+    if row.get("immediate_base") and row["immediate_base"].lower() != base.lower():
+        return "unreviewed"
+    return normalize_status(row.get("reviewer_decision"))
 
 
 def export_annotation_template(

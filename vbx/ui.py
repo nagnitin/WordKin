@@ -30,7 +30,6 @@ def _png_data_uri(name: str) -> str:
 
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@500;600;700&display=swap');
 :root{--line:rgba(128,128,128,.24);--wash:rgba(128,128,128,.07);--wash-hi:rgba(128,128,128,.14);
 --primary:#D81610;--primary-deep:#B0110C;--primary-soft:rgba(216,22,16,.08);
 --local:#14A39B;--local-soft:rgba(20,163,155,.12);
@@ -912,7 +911,7 @@ def pronunciation_card_html(guide, uid: str = "wkpg", tts_bundle: Optional[dict]
         "visemes": visemes,
         "wordBounds": word_bounds,
         "tts": tts_bundle,
-    })
+    }).replace("<", "\\u003c")
     safe_id = re.sub(r"[^a-zA-Z0-9_-]", "", uid) or "wkpg"
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
@@ -933,7 +932,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 .wk-respell{{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.15;letter-spacing:-0.01em;cursor:pointer;user-select:none;}}
 .wk-dot{{opacity:0.55;margin:0 2px;}}
 .wk-syl{{transition:color 0.14s ease,transform 0.14s ease;display:inline-block;opacity:0.78;font-weight:400;border-radius:6px;padding:0 2px;}}
-.wk-syl.wk-pri{{font-weight:800;opacity:1;}}
+.wk-syl.wk-pri{{text-transform:uppercase;font-weight:800;opacity:1;}}
 .wk-syl.wk-sec{{font-weight:600;opacity:0.92;}}
 .wk-syl:hover{{opacity:1;text-decoration:underline dotted rgba(216,22,16,0.5);}}
 .wk-syl.active{{color:#D81610;transform:translateY(-2px) scale(1.05);opacity:1;}}
@@ -962,7 +961,14 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 }}
 .wk-mouth-box:hover{{transform:translateY(-1px);border-color:#7CA8FF;box-shadow:0 6px 16px rgba(37,99,235,0.2);}}
 .wk-mouth-box.speaking{{border-color:#3B82F6;box-shadow:0 0 0 3px rgba(59,130,246,0.18),0 6px 16px rgba(37,99,235,0.2);}}
-@media (max-width:460px){{.wk-mouth-box{{width:124px;height:96px}}}}
+@media (max-width:500px){{
+  .wk-pcard{{padding:8px;gap:6px}}
+  .wk-pbody{{flex-wrap:nowrap;gap:6px}}
+  .wk-pleft{{gap:5px;overflow-wrap:anywhere}}
+  .wk-mouth-box{{width:26vw;height:22vw}}
+  .wk-respell{{font-size:1.15rem}}
+  .wk-psounds{{gap:4px}}
+}}
 </style></head>
 <body>
 <div class="wk-pcard" id="{safe_id}">
@@ -984,6 +990,8 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
           <span class="wk-spk-ring"></span>
         </span>
       </div>
+      <div class="wk-src">/{esc(guide.ipa_word)}/ · Capitals mark main stress</div>
+      <div class="wk-src" id="{safe_id}_voice">{esc((tts_bundle or {}).get("voice") or "Local browser voice if available")}</div>
       <div class="wk-pctrl">
         <button type="button" class="wk-slow-btn" id="{safe_id}_slow" aria-pressed="false">
           <span class="wk-track"><span class="wk-knob"></span></span>
@@ -1088,7 +1096,6 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 
   let slow = false;
   let rafId = null;
-  let startTimer = null;
   let cachedVoices = [];
 
   function loadVoices() {{
@@ -1126,19 +1133,19 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
       `M ${{lx.toFixed(1)}} ${{baseY}} ` +
       `C ${{(80 - w*0.58).toFixed(1)}} ${{(uBow - 1).toFixed(1)}} ${{(80 - w*0.24).toFixed(1)}} ${{uBow.toFixed(1)}} 80 ${{uDip.toFixed(1)}} ` +
       `C ${{(80 + w*0.24).toFixed(1)}} ${{uBow.toFixed(1)}} ${{(80 + w*0.58).toFixed(1)}} ${{(uBow - 1).toFixed(1)}} ${{rx.toFixed(1)}} ${{baseY}} ` +
-      `Q 80 ${{(uInnerY + 1.2).toFixed(1)}} ${{lx.toFixed(1)}} ${{baseY}} Z`
+      `Q 80 ${{(2 * uInnerY - baseY).toFixed(1)}} ${{lx.toFixed(1)}} ${{baseY}} Z`
     );
 
     const lBot = lInnerY + 9.2 - tuck * 0.45 - press * 0.35;
     llip.setAttribute("d",
       `M ${{lx.toFixed(1)}} ${{baseY}} ` +
-      `Q 80 ${{(lInnerY - 0.5).toFixed(1)}} ${{rx.toFixed(1)}} ${{baseY}} ` +
+      `Q 80 ${{(2 * lInnerY - baseY).toFixed(1)}} ${{rx.toFixed(1)}} ${{baseY}} ` +
       `C ${{(80 + w*0.62).toFixed(1)}} ${{(lBot + 1).toFixed(1)}} ${{(80 + w*0.28).toFixed(1)}} ${{lBot.toFixed(1)}} 80 ${{lBot.toFixed(1)}} ` +
       `C ${{(80 - w*0.28).toFixed(1)}} ${{lBot.toFixed(1)}} ${{(80 - w*0.62).toFixed(1)}} ${{(lBot + 1).toFixed(1)}} ${{lx.toFixed(1)}} ${{baseY}} Z`
     );
 
-    const cavD = `M ${{(lx + 1.5).toFixed(1)}} ${{baseY}} Q 80 ${{(uInnerY - 0.8).toFixed(1)}} ${{(rx - 1.5).toFixed(1)}} ${{baseY}} ` +
-                 `Q 80 ${{(lInnerY + 1.2).toFixed(1)}} ${{(lx + 1.5).toFixed(1)}} ${{baseY}} Z`;
+    const cavD = `M ${{(lx + 1.5).toFixed(1)}} ${{baseY}} Q 80 ${{(2 * uInnerY - baseY).toFixed(1)}} ${{(rx - 1.5).toFixed(1)}} ${{baseY}} ` +
+                 `Q 80 ${{(2 * lInnerY - baseY).toFixed(1)}} ${{(lx + 1.5).toFixed(1)}} ${{baseY}} Z`;
     cav.setAttribute("d", cavD);
     cavMask.setAttribute("d", cavD);
 
@@ -1215,9 +1222,11 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
   let activeAudio = null;
   let cancelAudio = null;
 
+  let generation = 0;
+  let speaking = false;
   function stopAnim() {{
+    generation++;
     if (rafId) {{ cancelAnimationFrame(rafId); rafId = null; }}
-    if (startTimer) {{ clearTimeout(startTimer); startTimer = null; }}
     if (cancelAudio) {{
       try {{ cancelAudio(); }} catch(e) {{}}
       cancelAudio = null;
@@ -1227,8 +1236,9 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
       activeAudio = null;
     }}
     if ("speechSynthesis" in window) {{
-      try {{ window.speechSynthesis.cancel(); }} catch(e) {{}}
+      if (speaking) try {{ window.speechSynthesis.cancel(); }} catch(e) {{}}
     }}
+    speaking = false;
     txtEl.querySelectorAll(".wk-syl").forEach(el => el.classList.remove("active"));
     playBtn.classList.remove("playing");
     mbox.classList.remove("speaking");
@@ -1265,6 +1275,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 
   function playSyncedAudio(clip, singleIdx) {{
     stopAnim();
+    document.getElementById("{safe_id}_voice").textContent = D.tts.voice || "Local audio";
     const audio = new Audio("data:audio/wav;base64," + clip.wav_b64);
     audio.playbackRate = slow ? 0.58 : 1.0;
     try {{
@@ -1289,6 +1300,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
       try {{ audio.pause(); }} catch(e) {{}}
     }};
     audio.addEventListener("ended", () => {{
+      if (cancelled || activeAudio !== audio) return;
       ended = true;
       stopAnim();
     }});
@@ -1320,7 +1332,6 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
   }}
 
   function playTimeline(singleIdx, calFactor, syncState) {{
-    stopAnim();
     const tl = buildTimeline(singleIdx, calFactor);
     syncState.tl = tl;
     let prevNow = performance.now();
@@ -1357,6 +1368,7 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
 
   function speakWebSpeech(singleIdx = null) {{
     stopAnim();
+    const run = generation;
     const spokenText = singleIdx !== null ? (D.syllables[singleIdx] || D.word) : D.word;
     const calStore = getCalStore();
     let voiceKey = D.bcp47 + (slow ? "_slow" : "_norm");
@@ -1364,8 +1376,8 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
     if ("speechSynthesis" in window) {{
       const voices = cachedVoices.length ? cachedVoices : loadVoices();
       const prefix = D.bcp47.toLowerCase();
-      chosenVoice = voices.find(v => (v.lang || "").toLowerCase() === prefix)
-        || voices.find(v => (v.lang || "").toLowerCase().startsWith(prefix.split("-")[0]))
+      chosenVoice = voices.find(v => v.localService && (v.lang || "").toLowerCase() === prefix)
+        || voices.find(v => v.localService && (v.lang || "").toLowerCase().startsWith(prefix.split("-")[0]))
         || null;
       if (chosenVoice) voiceKey = (chosenVoice.voiceURI || chosenVoice.name) + (slow ? "_slow" : "_norm");
     }}
@@ -1375,22 +1387,28 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
     let startedAt = 0;
 
     function kick(hasAudio) {{
-      if (started) return;
+      if (run !== generation || started) return;
       started = true;
       startedAt = performance.now();
       syncState.hasAudio = !!hasAudio;
       playTimeline(singleIdx, calFactor, syncState);
     }}
 
-    if ("speechSynthesis" in window) {{
+    if (chosenVoice) {{
       try {{
-        window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(spokenText);
         u.lang = D.bcp47;
         u.rate = slow ? 0.56 : 0.94;
-        if (chosenVoice) u.voice = chosenVoice;
+        u.voice = chosenVoice;
+        document.getElementById("{safe_id}_voice").textContent = chosenVoice.name || chosenVoice.lang;
         u.onstart = () => kick(true);
-        u.onerror = () => {{ syncState.ended = true; kick(false); }};
+        u.onerror = () => {{
+          if (run !== generation) return;
+          speaking = false;
+          syncState.ended = true;
+          document.getElementById("{safe_id}_voice").textContent = "Voice unavailable · animation only";
+          kick(false);
+        }};
         u.onboundary = (ev) => {{
           if (!syncState.tl || singleIdx !== null || ev.name !== "word") return;
           const ci = ev.charIndex || 0;
@@ -1405,6 +1423,8 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
           }}
         }};
         u.onend = () => {{
+          if (run !== generation) return;
+          speaking = false;
           syncState.ended = true;
           if (started && startedAt && syncState.tl && singleIdx === null) {{
             const actualMs = performance.now() - startedAt;
@@ -1416,20 +1436,21 @@ body{{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;backgrou
             }}
           }}
         }};
+        speaking = true;
         window.speechSynthesis.speak(u);
-        startTimer = setTimeout(() => kick(false), 300);
         return;
       }} catch(e) {{}}
     }}
+    document.getElementById("{safe_id}_voice").textContent = "No local audio available · animation only";
     kick(false);
   }}
 
   function speak(singleIdx = null) {{
     if (D.tts) {{
-      if (D.tts.exact_accent === false && "speechSynthesis" in window && singleIdx === null) {{
+      if (!D.tts.word && D.tts.exact_accent === false && "speechSynthesis" in window && singleIdx === null) {{
         const voices = cachedVoices.length ? cachedVoices : loadVoices();
         const prefix = D.bcp47.toLowerCase();
-        const exactBrowserVoice = voices.find(v => (v.lang || "").toLowerCase() === prefix);
+        const exactBrowserVoice = voices.find(v => v.localService && (v.lang || "").toLowerCase() === prefix);
         if (exactBrowserVoice) {{
           speakWebSpeech(singleIdx);
           return;

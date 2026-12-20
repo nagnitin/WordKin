@@ -1,9 +1,13 @@
-streamlit>=1.40
+streamlit>=1.59.1
 pandas>=2.0
 numpy>=1.24
 cmudict>=1.0
 wordfreq>=3.0      # optional: lets common words vote louder
 SpeechRecognition>=3.10  # optional: recognizes spoken word from mic audio
+
+espeakng-loader==0.2.4  # Offline pronunciation audio
+
+scikit-learn>=1.6  # Supplemental stress predictor
 
 # Optional extras (uncomment to install):
 # nltk>=3.8        # WordNet meanings; then run: python -m nltk.downloader wordnet
