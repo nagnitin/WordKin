@@ -8,7 +8,7 @@ The two answers can be different. To understand *remediable*, we turn to the ver
 
 This project grew out of a proposal to visualize examples from Donca Steriade’s work on lexical conservatism and the pseudo-cycle. The five families form a short reading companion to the papers. A separate dictionary collection lets you explore how often similar patterns arise in a larger sample of English words.
 
-[Internship report (PDF)](docs/WordKin-internship-report.pdf) · [Narrated demo (MP4)](docs/WordKin-demo.mp4) · [Offline example collection (ZIP)](assets/benchmark.zip)
+[Narrated demo (MP4)](docs/WordKin-demo.mp4) · [Offline example collection (ZIP)](assets/benchmark.zip)
 
 ## Start here · A three-minute visit
 
